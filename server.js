@@ -3,7 +3,8 @@ const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 const connectDB = require('./config/db');
 const { initializeFirebase } = require('./config/firebase');
-const { initMQTT } = require('./config/mqtt');
+const { initMQTT, initMQTTSubscriber } = require('./config/mqtt');
+const { processRoomSensorData } = require('./controllers/devices');
 const { initInflux, closeInflux } = require('./config/influx');
 const enforceHttpsExceptIoT = require('./middleware/httpsEnforcement');
 const cors = require('cors');
@@ -37,12 +38,14 @@ const auth = require('./routes/auth');
 const devices = require('./routes/devices');
 const streaming = require('./routes/streaming');
 const alerts = require('./routes/alerts');
+const voice = require('./routes/voice');
 
 // Mount routers
 app.use('/api/v1/auth', auth);
 app.use('/api/v1/devices', devices);
 app.use('/api/v1', streaming); // Streaming endpoints (stream/* and devices/doorbell/*-stream)
 app.use('/api/v1/alerts', alerts);
+app.use('/api/v1/voice', voice);
 
 app.get('/info', (req, res) => {
   res.send('Arduino-888-SmartHome is running!');
@@ -57,8 +60,12 @@ const start = () => {
   // Initialize Firebase
   initializeFirebase();
 
-  // Initialize MQTT client (publish-only)
+  // Initialize MQTT client (publishes events/commands)
   initMQTT();
+
+  // Sensor telemetry arrives over MQTT (smarthome/sensors/<device_id>) and is
+  // stored the same way as the HTTP /sensor-data route
+  initMQTTSubscriber(processRoomSensorData);
 
   // Initialize InfluxDB time-series store (no-op if INFLUX_* env vars are unset)
   initInflux();

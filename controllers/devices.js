@@ -450,7 +450,7 @@ const handleSensorData = async (req, res) => {
 // ============================================================================
 const handleRoomSensorData = async (req, res) => {
   try {
-    const { device_id, device_type, data, timestamp, forwarded_by } = req.body;
+    const { device_id, data } = req.body;
 
     if (!device_id || !data) {
       return res.status(400).json({
@@ -459,6 +459,27 @@ const handleRoomSensorData = async (req, res) => {
       });
     }
 
+    const shouldWrite = await processRoomSensorData(req.body, 'http');
+
+    res.json({
+      status: 'ok',
+      message: 'Sensor data received',
+      written: shouldWrite
+    });
+
+  } catch (error) {
+    console.error('[RoomSensor] Error:', error);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
+// ============================================================================
+// Store one sensor reading (Firestore current + history, InfluxDB, threshold
+// alerts). Shared by the HTTP route above and the MQTT subscriber
+// (smarthome/sensors/<device_id>, see config/mqtt.js). The caller must have
+// authenticated the device already.
+// ============================================================================
+const processRoomSensorData = async ({ device_id, device_type, data, timestamp, forwarded_by }, via = 'http') => {
     // Convert timestamp from seconds to milliseconds if needed
     // ESP32 sends Unix timestamp in seconds, JavaScript Date needs milliseconds
     let timestampMs = timestamp || Date.now();
@@ -489,6 +510,7 @@ const handleRoomSensorData = async (req, res) => {
       ...data,
       device_type: device_type || 'environmental_sensor',
       forwarded_by: forwarded_by || 'unknown',
+      received_via: via, // 'mqtt' or 'http'
       timestamp: admin.firestore.Timestamp.fromDate(new Date(timestampMs)),
       last_updated: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -505,16 +527,7 @@ const handleRoomSensorData = async (req, res) => {
     // Check thresholds and send alerts if exceeded
     await checkThresholdsAndAlert(device_id, data);
 
-    res.json({
-      status: 'ok',
-      message: 'Sensor data received',
-      written: shouldWrite
-    });
-
-  } catch (error) {
-    console.error('[RoomSensor] Error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
-  }
+    return shouldWrite;
 };
 
 // ============================================================================
@@ -878,7 +891,7 @@ const handleDoorbellRing = async (req, res) => {
 const handleFaceDetection = async (req, res) => {
   try {
     // Form fields from multipart/form-data
-    const { device_id, name, confidence, timestamp, recognized } = req.body;
+    const { device_id, name, confidence, timestamp, recognized, face_id } = req.body;
     // Image file from multer (req.file)
     const imageFile = req.file;
 
@@ -931,10 +944,15 @@ const handleFaceDetection = async (req, res) => {
       console.warn('[FaceDetection] No valid image buffer received');
     }
 
+    // Camera face slot (1, 2, 3...). Stored so the visitor list can show the
+    // slot's current name after a rename, not the name at detection time.
+    const parsedFaceId = parseInt(face_id, 10);
+
     // Create face detection event data
     const faceDetectionEvent = {
       recognized: recognized === 'true' || recognized === true,  // Parse boolean from form data
       name: name || 'Unknown',
+      face_id: Number.isInteger(parsedFaceId) && parsedFaceId > 0 ? parsedFaceId : null,
       confidence: confidence ? parseFloat(confidence) : null,
       image: imageUrl, // Firebase Storage URL
       timestamp: timestamp || admin.firestore.FieldValue.serverTimestamp(),
@@ -2250,12 +2268,35 @@ const getLatestVisitors = async (req, res) => {
       });
     }
 
+    // Current names per face slot, from the last face_list the device reported.
+    // Detections that carry a face_id show the slot's name *now*, so renames
+    // apply to past visitors too. Older detections without face_id keep the
+    // name they were saved with.
+    const currentNames = new Map();
+    try {
+      const faceDbDoc = await deviceRef.collection('live_status').doc('face_database').get();
+      const faces = faceDbDoc.exists ? faceDbDoc.data().faces : null;
+      if (Array.isArray(faces)) {
+        for (const face of faces) {
+          if (face && Number.isInteger(face.id) && typeof face.name === 'string') {
+            currentNames.set(face.id, face.name);
+          }
+        }
+      }
+    } catch (lookupError) {
+      // Non-fatal: fall back to the names saved with each detection
+      console.warn(`[LatestVisitors] ${device_id} - Could not load current face names:`, lookupError.message);
+    }
+
     // Transform Firestore documents to visitor objects
     const visitors = visitorsSnapshot.docs.map(doc => {
       const data = doc.data();
+      const currentName = data.face_id != null ? currentNames.get(data.face_id) : undefined;
       return {
         id: doc.id,
-        name: data.name || 'Unknown',
+        name: currentName || data.name || 'Unknown',
+        name_at_detection: data.name || 'Unknown',
+        face_id: data.face_id ?? null,
         image: data.image || null,
         recognized: data.recognized || false,
         confidence: data.confidence || 0,
@@ -3679,6 +3720,8 @@ module.exports = {
   getAllDevicesStatus,
   handleSensorData,
   handleRoomSensorData,
+  processRoomSensorData,
+  queueCommand,
   getDeviceHistory,
   handleDoorbellRing,
   handleFaceDetection,
