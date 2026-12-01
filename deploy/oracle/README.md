@@ -99,3 +99,29 @@ docker compose up -d --build
 
 - Stop everything: `docker compose down` (data in the Caddy volumes is kept)
 - Restart backend only: `docker compose restart backend`
+
+## Time-series DB (InfluxDB)
+
+Sensor readings are also stored in InfluxDB (container `influxdb`). The
+dashboard history endpoint `GET /api/v1/devices/:id/sensors/readings` reads
+from it (response has `"source": "influxdb"`) and falls back to Firestore.
+
+Add these to `deploy/oracle/.env` on the server before the first start
+(never commit them):
+
+```
+INFLUX_TOKEN=<openssl rand -hex 32>
+INFLUX_ADMIN_PASSWORD=<a strong password>
+INFLUX_ORG=smarthome
+INFLUX_BUCKET=sensors
+```
+
+They are only used on first start, to create the org, bucket (90 day
+retention) and admin token. After that they live in the `influx_data` volume.
+
+Open the InfluxDB web UI (Data Explorer, for screenshots) through SSH:
+
+```
+ssh -L 8086:localhost:8086 oracle
+# then browse http://localhost:8086  (user: admin, password: INFLUX_ADMIN_PASSWORD)
+```
