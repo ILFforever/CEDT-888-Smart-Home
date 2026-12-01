@@ -1251,6 +1251,19 @@ export async function getHubAmplifierStatus(deviceId: string) {
   }
 }
 
+// Voice broadcast: upload a recorded message; the backend converts it and the
+// hub plays it on its speaker. Throws on failure so the caller can explain it.
+export async function sendVoiceBroadcast(deviceId: string, recording: Blob): Promise<{ status: string; command_id: string }> {
+  const ext = recording.type.includes('mp4') ? 'm4a' : recording.type.includes('ogg') ? 'ogg' : 'webm';
+  const form = new FormData();
+  form.append('audio', recording, `message.${ext}`);
+  const response = await axios.post(`${API_URL}/api/v1/devices/${deviceId}/voice`, form, {
+    timeout: 30000,
+    headers: getAuthHeaders(),
+  });
+  return response.data;
+}
+
 // Hub system restart
 export async function restartHubSystem(deviceId: string) {
   try {

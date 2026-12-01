@@ -379,3 +379,9 @@ For questions or issues:
 ---
 
 **Built with ❤️ by Arduino888 Team | Chulalongkorn University 2025**
+
+## Changes 2026-12-01 (branch `Frontend-voice`)
+
+- Backend URL is now `https://arduino-888.duckdns.org` (Oracle Cloud), set in `package.json` `build`/`online` scripts.
+- Hub page: the Microphone switch is replaced by **Voice broadcast** (`src/components/hub/VoiceBroadcastCard.tsx`). It records up to 30 s from this computer's microphone and plays it on the hub speaker. The hub never supported `mic_start`/`mic_stop`. Needs backend `Backend-voice` or `Backend-mqtt`.
+- Live view: if the stream stays on "Waiting for the first frame" in one browser only, check its extensions (ad/tracker blockers can block WebSockets to `*.duckdns.org`). It works in Incognito and other browsers.
