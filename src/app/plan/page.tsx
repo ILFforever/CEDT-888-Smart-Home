@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import GlassBar from '@/components/glass/GlassBar';
 import { PageSkeleton } from '@/components/glass/Skeleton';
-import { getAlerts, getAllDevices, getGasReadingsForDashboard, getLockStatus } from '@/services/devices.service';
-import type { Alert, BackendDevice, DevicesStatus, GasReading } from '@/types/dashboard';
+import { getAlerts, getAllDevices, getLockStatus } from '@/services/devices.service';
+import type { Alert, BackendDevice, DevicesStatus } from '@/types/dashboard';
 import { alertLevelToType } from '@/types/dashboard';
 import { getAlertTitle } from '@/utils/alertText';
 import { ROOMS, OUTER_WALL, INNER_WALLS, DOOR_SWINGS, DEVICE_ROOMS, type Room, type RoomId } from '@/utils/floorPlan';
@@ -23,22 +23,29 @@ interface RoomReading {
 
 export default function PlanPage() {
   const [devicesStatus, setDevicesStatus] = useState<DevicesStatus | null>(null);
-  const [gasReadings, setGasReadings] = useState<GasReading[]>([]);
   const [lockStates, setLockStates] = useState<Record<string, 'locked' | 'unlocked'>>({});
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [selected, setSelected] = useState<RoomId>('living');
   const [loading, setLoading] = useState(true);
 
+  /* One round at a time. A round takes a few seconds against the hosted
+     backend, and the 5 s timer used to start the next one on top of it. */
+  const loadingRef = useRef(false);
+
   useEffect(() => {
     const load = async () => {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
       try {
+        /* The device list already carries each sensor's latest reading
+           (sensor_data), so the pins get their numbers in this one call.
+           They used to wait for getGasReadingsForDashboard, which also
+           pulls every sensor's 24-hour history — about 10 s of "No reading"
+           on every visit, for a chart this page never draws. */
         const devices = await getAllDevices();
         setDevicesStatus(devices);
-        // Paint the plan now; readings refine what is already drawn.
         setLoading(false);
 
-        void getGasReadingsForDashboard().then(setGasReadings)
-          .catch(e => console.error('Error loading gas readings:', e));
         void getAlerts().then(setAlerts)
           .catch(e => console.error('Error loading alerts:', e));
 
@@ -59,6 +66,7 @@ export default function PlanPage() {
         console.error('Error loading plan data:', error);
       } finally {
         setLoading(false);
+        loadingRef.current = false;
       }
     };
     load();
@@ -80,13 +88,14 @@ export default function PlanPage() {
       let tag: string | null = null;
       let tone: Tone = 'off';
 
-      const gasDevice = inRoom.find(d => gasReadings.some(g => g.sensor_id === d.device_id));
-      const gas = gasDevice ? gasReadings.find(g => g.sensor_id === gasDevice.device_id) : undefined;
+      const gasDevice = inRoom.find(d => d.device_id.startsWith('ss_') && typeof d.sensor_data?.co_ppm === 'number');
+      const ppm = gasDevice?.sensor_data?.co_ppm;
       const lock = inRoom.find(d => d.device_id.startsWith('dl_'));
 
-      if (gas && gasDevice?.online) {
-        tag = `${gas.ppm.toFixed(0)} ppm`;
-        tone = gas.status === 'safe' ? 'ok' : 'warn';
+      if (gasDevice?.online && typeof ppm === 'number') {
+        tag = `${ppm.toFixed(0)} ppm`;
+        // Same line as the dashboard's gas card: above 100 ppm needs attention.
+        tone = ppm > 100 ? 'warn' : 'ok';
       } else if (lock && lock.online) {
         const state = lockStates[lock.device_id] ?? 'locked';
         tag = state === 'locked' ? 'Locked' : 'Unlocked';
@@ -99,7 +108,7 @@ export default function PlanPage() {
       byRoom[room.id] = { tag, tone, devices: inRoom };
     });
     return byRoom;
-  }, [devices, gasReadings, lockStates]);
+  }, [devices, lockStates]);
 
   const unplaced = devices.filter(d => !DEVICE_ROOMS[d.device_id]);
   const activeRoom = ROOMS.find(r => r.id === selected) as Room;
