@@ -11,7 +11,7 @@ The WebSocket implementation provides **10-30x faster** frame transmission compa
 The backend WebSocket server is already configured and will start automatically with your Express server.
 
 ### WebSocket Endpoint
-- **URL**: `ws://embedded-smarthome.fly.dev/ws/stream`
+- **URL**: `ws://arduino-888.duckdns.org/ws/stream`
 - **Protocol**: Binary frames with custom header format
 - **Authentication**: JSON message on first connection
 
@@ -68,7 +68,7 @@ If you want to keep the current HTTP POST implementation, no changes needed. The
 
 ## Authentication Flow
 
-1. ESP32 connects to `ws://embedded-smarthome.fly.dev/ws/stream`
+1. ESP32 connects to `ws://arduino-888.duckdns.org/ws/stream`
 2. Sends authentication JSON:
 ```json
 {
@@ -101,7 +101,7 @@ If you want to keep the current HTTP POST implementation, no changes needed. The
 ### Check WebSocket Connection
 Monitor ESP32 logs for:
 ```
-[BackendStreamWS] Connecting to WebSocket: ws://embedded-smarthome.fly.dev/ws/stream
+[BackendStreamWS] Connecting to WebSocket: ws://arduino-888.duckdns.org/ws/stream
 [BackendStreamWS] WebSocket connected!
 [BackendStreamWS] Sent authentication message
 [BackendStreamWS] Received WebSocket data: {"type":"auth_success",...}

@@ -12,7 +12,7 @@ namespace backend_stream {
 //#define BACKEND_SERVER_HOST "192.168.1.35"  // Local development server
 //#define BACKEND_SERVER_PORT 5000
 
-#define BACKEND_SERVER_HOST "embedded-smarthome.fly.dev"  // Production server
+#define BACKEND_SERVER_HOST "arduino-888.duckdns.org"  // Production server
 #define BACKEND_SERVER_PORT 80
 #define DEVICE_ID "db_001"
 #define API_TOKEN "d8ac2f1ee97b4a8b3f299696773e807e735284c47cfc30aadef1287e10a53b6d"
