@@ -1328,7 +1328,8 @@ select {
 .g-preset__option > span,
 .g-preset__option > span small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .g-preset__option > span small { font-size: 11px; color: var(--ink-3); }
-.g-preset__option[aria-checked="true"] {
+.g-preset__option[aria-checked="true"],
+.g-preset__option[aria-selected="true"] {
   background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent);
 }
 .g-preset__option span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1414,6 +1415,30 @@ select {
 .access-section-head .g-seg { flex: none; margin: 0 0 0 auto; }
 .access-section-head .g-seg button { display: inline-flex; align-items: center; gap: 6px; }
 .access-nfc-toolbar { align-items: flex-end; }
+
+/* Underline tabs: a quiet view switch for inside a card or modal, where the
+   pill .g-seg reads as a second primary control. */
+.g-tabs { display: flex; gap: var(--s-4); }
+.g-tabs button {
+  appearance: none; background: none; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 0; margin-bottom: -1px;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-3);
+  border-bottom: 2px solid transparent;
+  transition: color .16s var(--ease), border-color .16s var(--ease);
+}
+.g-tabs button:hover { color: var(--ink-2); }
+.g-tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.g-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* NFC card head: tabs on the left, one quiet line of counts on the right,
+   sharing a single hairline. */
+.nfc-head {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.nfc-head .g-sub { margin: 0; padding-bottom: 9px; }
+.access-section-head .g-tabs { margin-left: auto; }
 .access-nfc-cards { padding-top: var(--s-4); border-top: 1px solid var(--hairline); }
 .access-nfc-cards h3 { margin: 0; }
 .access-nfc-cards .g-list { margin-top: var(--s-2); }

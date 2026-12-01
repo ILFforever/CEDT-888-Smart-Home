@@ -8,6 +8,7 @@ import type { BackendDevice } from '@/types/dashboard';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
+import GlassSelect from '@/components/glass/GlassSelect';
 
 interface AdminManagementCardProps {
   isExpanded?: boolean;
@@ -269,13 +270,21 @@ export function AdminManagementCard({
       {formError && <div className="g-chip g-chip--crit" role="alert">{formError}</div>}
 
       <div className="g-grid g-grid--2">
-        <label className="g-field">
-          <span>Role</span>
-          <select name="role" value={formData.role} onChange={handleFormChange} required>
-            <option value="user">User</option>
-            <option value="admin">Admin</option>
-          </select>
-        </label>
+        <div className="g-field">
+          <label htmlFor="admin-user-role">Role</label>
+          <GlassSelect
+            id="admin-user-role"
+            value={formData.role}
+            onChange={(role) => {
+              setFormData(prev => ({ ...prev, role }));
+              setFormError(null);
+            }}
+            options={[
+              { value: 'user', label: 'User' },
+              { value: 'admin', label: 'Admin' },
+            ]}
+          />
+        </div>
         <label className="g-field">
           <span>Name</span>
           <input type="text" name="name" value={formData.name} onChange={handleFormChange} required placeholder="Full name" />
@@ -329,16 +338,24 @@ export function AdminManagementCard({
       ) : (
         <>
           <div className="g-grid g-grid--2">
-            <label className="g-field">
-              <span>Device type</span>
-              <select name="device_type" value={deviceFormData.device_type} onChange={handleDeviceFormChange} required>
-                <option value="sensor">Sensor</option>
-                <option value="doorbell">Doorbell</option>
-                <option value="hub">Hub</option>
-                <option value="main_lcd">Main LCD</option>
-                <option value="main_mesh">Main Mesh</option>
-              </select>
-            </label>
+            <div className="g-field">
+              <label htmlFor="admin-device-type">Device type</label>
+              <GlassSelect
+                id="admin-device-type"
+                value={deviceFormData.device_type}
+                onChange={(device_type) => {
+                  setDeviceFormData(prev => ({ ...prev, device_type }));
+                  setDeviceFormError(null);
+                }}
+                options={[
+                  { value: 'sensor', label: 'Sensor' },
+                  { value: 'doorbell', label: 'Doorbell' },
+                  { value: 'hub', label: 'Hub' },
+                  { value: 'main_lcd', label: 'Main LCD' },
+                  { value: 'main_mesh', label: 'Main Mesh' },
+                ]}
+              />
+            </div>
             <label className="g-field">
               <span>Device ID</span>
               <input type="text" name="device_id" value={deviceFormData.device_id} onChange={handleDeviceFormChange} required placeholder="db_001" pattern="[a-zA-Z0-9_]+" />

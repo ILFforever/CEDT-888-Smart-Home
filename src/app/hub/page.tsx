@@ -29,6 +29,7 @@ import { notify, confirmDialog } from '@/components/glass/GlassRuntime';
 import { relativeTime } from '@/utils/time';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import StationPresetPicker, { DEFAULT_STATION_URL } from '@/components/glass/StationPresetPicker';
+import GlassSelect from '@/components/glass/GlassSelect';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
 import {
@@ -984,16 +985,17 @@ const renderSensorCard = (
                 <div className="g-grid g-grid--2">
                   <div className="g-field">
                     <label htmlFor="hub-message-level">Importance</label>
-                    <select
+                    <GlassSelect
                       id="hub-message-level"
                       value={alertLevel}
-                      onChange={(event) => setAlertLevel(event.target.value as typeof alertLevel)}
-                    >
-                      <option value="info">Normal</option>
-                      <option value="warning">Warning</option>
-                      <option value="error">Urgent</option>
-                      <option value="critical">Critical</option>
-                    </select>
+                      onChange={setAlertLevel}
+                      options={[
+                        { value: 'info', label: 'Normal' },
+                        { value: 'warning', label: 'Warning' },
+                        { value: 'error', label: 'Urgent' },
+                        { value: 'critical', label: 'Critical' },
+                      ]}
+                    />
                   </div>
                   <div className="g-field">
                     <label htmlFor="hub-message-duration">Show for · {alertDuration}s</label>
