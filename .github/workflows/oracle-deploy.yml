@@ -1,0 +1,54 @@
+# Deploy the Backend to the Oracle VM (Caddy + docker compose, see deploy/oracle/README.md)
+# on every push to the Backend branch, or by hand from the Actions tab.
+#
+# One-time setup (repository Settings > Secrets and variables > Actions):
+#   ORACLE_HOST     public IP or DNS name of the VM (e.g. arduino-888.duckdns.org)
+#   ORACLE_USER     SSH user (Oracle Ubuntu images: ubuntu)
+#   ORACLE_SSH_KEY  private key whose public key is in ~/.ssh/authorized_keys on the VM
+#   ORACLE_APP_DIR  (optional) path of the Backend checkout on the VM, default ~/app
+
+name: Oracle Deploy
+on:
+  push:
+    branches: [Backend]
+  workflow_dispatch:
+
+concurrency:
+  group: oracle-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Oracle VM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Pull and rebuild on the VM
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          command_timeout: 12m
+          script: |
+            set -e
+            APP_DIR="${{ secrets.ORACLE_APP_DIR }}"
+            APP_DIR="${APP_DIR:-$HOME/app}"
+            cd "$APP_DIR"
+            git fetch origin Backend
+            git checkout Backend
+            git pull --ff-only origin Backend
+            echo "Deploying $(git log -1 --format='%h %s')"
+            cd deploy/oracle
+            docker compose up -d --build
+            docker image prune -f >/dev/null
+            # health check: the app answers on /info through Caddy (HTTPS)
+            for i in $(seq 1 20); do
+              if curl -fsS --max-time 5 -o /dev/null "https://$(grep -E '^DOMAIN=' .env | cut -d= -f2)/info"; then
+                echo "Backend is up"; exit 0
+              fi
+              sleep 3
+            done
+            echo "Backend did not answer /info after the deploy"
+            docker compose logs --tail=50 backend
+            exit 1
