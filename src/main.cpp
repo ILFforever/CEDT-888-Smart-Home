@@ -407,7 +407,7 @@ void onDoorbellRing()
   doorbellJustRang = true;
   doorbellRingTime = millis();
   contentNeedsUpdate = true; // Trigger content area update
-  sendAmpCommand("play", "success");
+  sendAmpCommand("doorbell", "success"); // amp plays chime + flashes its OLED
   callPageRing(); // Answer / Decline page; the camera opens only if someone answers (30 s)
 }
 
