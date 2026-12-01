@@ -39,7 +39,7 @@ Authorization: Bearer <user_token>
 
 ### cURL
 ```bash
-curl -X POST https://embedded-smarthome.fly.dev/api/v1/devices/db_001/face/enroll \
+curl -X POST https://arduino-888.duckdns.org/api/v1/devices/db_001/face/enroll \
   -H "Authorization: Bearer <your_user_token>" \
   -H "Content-Type: application/json" \
   -d '{

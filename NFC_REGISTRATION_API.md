@@ -41,7 +41,7 @@ Authorization: Bearer <user_or_admin_token>
 #### cURL Example (Admin)
 ```bash
 # Note: Replace <admin_token> and <user_id_to_register_for>
-curl -X POST https://embedded-smarthome.fly.dev/api/v1/devices/nfc/register/initiate/admin/<user_id_to_register_for> \
+curl -X POST https://arduino-888.duckdns.org/api/v1/devices/nfc/register/initiate/admin/<user_id_to_register_for> \
   -H "Authorization: Bearer <admin_token>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -120,7 +120,7 @@ Authorization: Bearer <admin_token>
 
 #### cURL Example
 ```bash
-curl -X POST https://embedded-smarthome.fly.dev/api/v1/devices/nfc/register/cancel/doorbell_001 \
+curl -X POST https://arduino-888.duckdns.org/api/v1/devices/nfc/register/cancel/doorbell_001 \
   -H "Authorization: Bearer <admin_token>"
 ```
 

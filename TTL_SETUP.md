@@ -1,5 +1,4 @@
 # Firestore TTL Setup for Automatic Online/Offline Detection
-# REPUSH FLY
 ## Overview
 This backend uses **Firestore Time-To-Live (TTL)** policies to automatically delete status documents when devices go offline. This eliminates the need for resource-intensive cleanup jobs.
 
@@ -163,7 +162,8 @@ console.log(`Device is ${data.online ? 'online' : 'offline'}`);
 
 4. **Check backend logs:**
    ```bash
-   fly logs
+   ssh oracle
+   cd ~/smarthome-backend/deploy/oracle && docker compose logs -f backend
    ```
    Look for: `[Heartbeat] {device_id} - Writing to Firebase`
 

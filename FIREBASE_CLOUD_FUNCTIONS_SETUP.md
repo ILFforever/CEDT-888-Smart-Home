@@ -82,7 +82,7 @@ Still shows: { online: true, last_heartbeat: 10:00 AM }  ❌ Wrong!
 | Feature | Cloud Functions | Express Server |
 |---------|----------------|----------------|
 | **Runs 24/7** | ✅ Always | ❌ Only when server awake |
-| **Reliability** | ✅ Firebase managed | ⚠️ Depends on Fly.io |
+| **Reliability** | ✅ Firebase managed | ⚠️ Depends on the Oracle VM |
 | **Scaling** | ✅ Automatic | ❌ Manual |
 | **Maintenance** | ✅ Minimal | ⚠️ Requires monitoring |
 | **Cost** | ~$0.40/month | Free (but unreliable) |

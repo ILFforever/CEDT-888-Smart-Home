@@ -17,7 +17,7 @@ Complete guide for testing and using the multi-device camera streaming endpoints
 
 ```cpp
 // config.h or main.cpp
-#define BACKEND_SERVER_HOST "embedded-smarthome.fly.dev"
+#define BACKEND_SERVER_HOST "arduino-888.duckdns.org"
 #define BACKEND_SERVER_PORT 80
 #define DEVICE_ID "db_001"  // Change for each doorbell: db_001, db_002, db_003
 #define API_TOKEN "d8ac2f1ee97b4a8b3f299696773e807e735284c47cfc30aadef1287e10a53b6d"
@@ -35,7 +35,7 @@ Complete guide for testing and using the multi-device camera streaming endpoints
 void sendCameraFrame(camera_fb_t *fb, int frameId) {
   HTTPClient http;
 
-  // Build URL: http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/camera
+  // Build URL: http://arduino-888.duckdns.org/api/v1/devices/db_001/stream/camera
   String url = "http://" + String(BACKEND_SERVER_HOST) + CAMERA_UPLOAD_PATH;
 
   http.begin(url);
@@ -97,7 +97,7 @@ void loop() {
 void sendAudioChunk(uint8_t *audioData, size_t length, int sequence) {
   HTTPClient http;
 
-  // Build URL: http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/audio
+  // Build URL: http://arduino-888.duckdns.org/api/v1/devices/db_001/stream/audio
   String url = "http://" + String(BACKEND_SERVER_HOST) + AUDIO_UPLOAD_PATH;
 
   http.begin(url);
@@ -146,7 +146,7 @@ void sendAudioChunk(uint8_t *audioData, size_t length, int sequence) {
 
   <!-- Live MJPEG stream -->
   <img
-    src="http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_001"
+    src="http://arduino-888.duckdns.org/api/v1/stream/camera/db_001"
     alt="Front Door Camera"
     class="camera-feed"
   />
@@ -157,7 +157,7 @@ void sendAudioChunk(uint8_t *audioData, size_t length, int sequence) {
   <script>
     // Fetch stats every second
     setInterval(async () => {
-      const res = await fetch('http://embedded-smarthome.fly.dev/api/v1/stream/stats/db_001');
+      const res = await fetch('http://arduino-888.duckdns.org/api/v1/stream/stats/db_001');
       const data = await res.json();
 
       document.getElementById('stats').innerHTML = `
@@ -233,7 +233,7 @@ void sendAudioChunk(uint8_t *audioData, size_t length, int sequence) {
       card.innerHTML = `
         <div class="camera-title">${deviceId.toUpperCase()} - Front Door</div>
         <img
-          src="http://embedded-smarthome.fly.dev/api/v1/stream/camera/${deviceId}"
+          src="http://arduino-888.duckdns.org/api/v1/stream/camera/${deviceId}"
           alt="${deviceId}"
           class="camera-feed"
           onerror="this.style.display='none'"
@@ -249,7 +249,7 @@ void sendAudioChunk(uint8_t *audioData, size_t length, int sequence) {
 
     // Update stats for all cameras
     async function updateStats() {
-      const res = await fetch('http://embedded-smarthome.fly.dev/api/v1/stream/stats');
+      const res = await fetch('http://arduino-888.duckdns.org/api/v1/stream/stats');
       const data = await res.json();
 
       doorbells.forEach(deviceId => {
@@ -347,7 +347,7 @@ export default Dashboard;
 
 ```bash
 # Simulate ESP32 uploading a camera frame
-curl -X POST http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/camera \
+curl -X POST http://arduino-888.duckdns.org/api/v1/devices/db_001/stream/camera \
   -H "Authorization: Bearer d8ac2f1ee97b4a8b3f299696773e807e735284c47cfc30aadef1287e10a53b6d" \
   -F "frame=@test-frame.jpg" \
   -F "frame_id=123" \
@@ -369,7 +369,7 @@ curl -X POST http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/came
 
 ```bash
 # Simulate ESP32 uploading audio chunk
-curl -X POST http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/audio \
+curl -X POST http://arduino-888.duckdns.org/api/v1/devices/db_001/stream/audio \
   -H "Authorization: Bearer d8ac2f1ee97b4a8b3f299696773e807e735284c47cfc30aadef1287e10a53b6d" \
   -H "Content-Type: application/octet-stream" \
   -H "X-Sequence: 1" \
@@ -380,20 +380,20 @@ curl -X POST http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/audi
 
 ```bash
 # Download latest snapshot from db_001
-curl http://embedded-smarthome.fly.dev/api/v1/stream/snapshot/db_001 > snapshot-db001.jpg
+curl http://arduino-888.duckdns.org/api/v1/stream/snapshot/db_001 > snapshot-db001.jpg
 
 # Download from any active device
-curl http://embedded-smarthome.fly.dev/api/v1/stream/snapshot > snapshot-latest.jpg
+curl http://arduino-888.duckdns.org/api/v1/stream/snapshot > snapshot-latest.jpg
 ```
 
 ### Get Stats for Specific Device
 
 ```bash
 # Stats for db_001
-curl http://embedded-smarthome.fly.dev/api/v1/stream/stats/db_001
+curl http://arduino-888.duckdns.org/api/v1/stream/stats/db_001
 
 # Stats for all devices
-curl http://embedded-smarthome.fly.dev/api/v1/stream/stats
+curl http://arduino-888.duckdns.org/api/v1/stream/stats
 ```
 
 **Response (all devices):**
@@ -431,20 +431,20 @@ curl http://embedded-smarthome.fly.dev/api/v1/stream/stats
 
 ```bash
 # Stream frames from db_001 (will show MJPEG headers)
-curl http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_001
+curl http://arduino-888.duckdns.org/api/v1/stream/camera/db_001
 
 # Stream from all devices
-curl http://embedded-smarthome.fly.dev/api/v1/stream/camera
+curl http://arduino-888.duckdns.org/api/v1/stream/camera
 ```
 
 ### Clear Buffers (Debug)
 
 ```bash
 # Clear buffer for specific device
-curl -X DELETE http://embedded-smarthome.fly.dev/api/v1/stream/clear/db_001
+curl -X DELETE http://arduino-888.duckdns.org/api/v1/stream/clear/db_001
 
 # Clear all buffers
-curl -X DELETE http://embedded-smarthome.fly.dev/api/v1/stream/clear
+curl -X DELETE http://arduino-888.duckdns.org/api/v1/stream/clear
 ```
 
 ---
@@ -454,7 +454,7 @@ curl -X DELETE http://embedded-smarthome.fly.dev/api/v1/stream/clear
 ### 1. Upload Camera Frame
 
 - **Method:** POST
-- **URL:** `http://embedded-smarthome.fly.dev/api/v1/devices/db_001/stream/camera`
+- **URL:** `http://arduino-888.duckdns.org/api/v1/devices/db_001/stream/camera`
 - **Headers:**
   - `Authorization: Bearer d8ac2f1ee97b4a8b3f299696773e807e735284c47cfc30aadef1287e10a53b6d`
 - **Body:** (form-data)
@@ -465,21 +465,21 @@ curl -X DELETE http://embedded-smarthome.fly.dev/api/v1/stream/clear
 ### 2. View Stream
 
 - **Method:** GET
-- **URL:** `http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_001`
+- **URL:** `http://arduino-888.duckdns.org/api/v1/stream/camera/db_001`
 - Click **Send**
 - In the response, click **Preview** to see the MJPEG stream
 
 ### 3. Get Snapshot
 
 - **Method:** GET
-- **URL:** `http://embedded-smarthome.fly.dev/api/v1/stream/snapshot/db_001`
+- **URL:** `http://arduino-888.duckdns.org/api/v1/stream/snapshot/db_001`
 - Click **Send**
 - Click **Preview** to view the image
 
 ### 4. Get Stats
 
 - **Method:** GET
-- **URL:** `http://embedded-smarthome.fly.dev/api/v1/stream/stats/db_001`
+- **URL:** `http://arduino-888.duckdns.org/api/v1/stream/stats/db_001`
 - Click **Send** to see JSON stats
 
 ---
@@ -492,21 +492,21 @@ Open these in your browser:
 
 #### Single Device Streams
 ```
-http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_001
-http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_002
-http://embedded-smarthome.fly.dev/api/v1/stream/camera/db_003
+http://arduino-888.duckdns.org/api/v1/stream/camera/db_001
+http://arduino-888.duckdns.org/api/v1/stream/camera/db_002
+http://arduino-888.duckdns.org/api/v1/stream/camera/db_003
 ```
 
 #### Snapshots
 ```
-http://embedded-smarthome.fly.dev/api/v1/stream/snapshot/db_001
-http://embedded-smarthome.fly.dev/api/v1/stream/snapshot
+http://arduino-888.duckdns.org/api/v1/stream/snapshot/db_001
+http://arduino-888.duckdns.org/api/v1/stream/snapshot
 ```
 
 #### Stats
 ```
-http://embedded-smarthome.fly.dev/api/v1/stream/stats/db_001
-http://embedded-smarthome.fly.dev/api/v1/stream/stats
+http://arduino-888.duckdns.org/api/v1/stream/stats/db_001
+http://arduino-888.duckdns.org/api/v1/stream/stats
 ```
 
 ---
@@ -546,7 +546,7 @@ http://embedded-smarthome.fly.dev/api/v1/stream/stats
 
 **Solution:** Clear the buffer:
 ```bash
-curl -X DELETE http://embedded-smarthome.fly.dev/api/v1/stream/clear/db_001
+curl -X DELETE http://arduino-888.duckdns.org/api/v1/stream/clear/db_001
 ```
 
 ---

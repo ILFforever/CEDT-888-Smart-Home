@@ -197,8 +197,8 @@ fetch('/api/v1/stream/stats')
 
 ## Deployment Notes
 
-### Fly.io Configuration
-- Increase memory limit if needed: `fly scale memory 512` (default 256MB)
+### Hosting (Oracle Cloud)
+- Runs in Docker on the Oracle VM (`deploy/oracle/`); setup in `deploy/oracle/README.md`
 - Stream buffers use ~500KB RAM
 - Each connected client adds minimal overhead
 
@@ -223,7 +223,7 @@ To stream to ESP32 Wroover display:
 ```cpp
 // In Doorbell_lcd/src/comm/video_client.cpp
 HTTPClient http;
-http.begin("http://embedded-smarthome.fly.dev/api/v1/stream/camera");
+http.begin("http://arduino-888.duckdns.org/api/v1/stream/camera");
 int httpCode = http.GET();
 
 if (httpCode == HTTP_CODE_OK) {
@@ -255,7 +255,7 @@ if (httpCode == HTTP_CODE_OK) {
 ### No frames received
 - Check ESP32 WiFi connection
 - Verify device token authentication
-- Check backend logs: `fly logs`
+- Check backend logs: `ssh oracle` then `cd ~/smarthome-backend/deploy/oracle && docker compose logs -f backend`
 
 ### Choppy video
 - Increase frame rate on ESP32 (max 10 FPS recommended)
@@ -279,4 +279,4 @@ if (httpCode == HTTP_CODE_OK) {
 - **Device endpoints** require authentication (device token)
 - **Client endpoints** currently public - add auth for production
 - Consider rate limiting for `/stream/*` endpoints
-- Use HTTPS in production (Fly.io provides SSL)
+- Use HTTPS for the dashboard (Caddy on the Oracle VM provides SSL; boards stay on plain HTTP)
