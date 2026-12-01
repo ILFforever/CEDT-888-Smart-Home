@@ -293,8 +293,17 @@ export function AlertsCard({ alerts, isExpanded = false, hideHeader = false, onR
     setReadAlertsPage(1);
   };
 
+  /* The same test the "N urgent" count uses, so the rows that make up that
+     red count are the rows drawn in red. Before, the count was red while its
+     own rows took the device's level colour — a WARN doorbell alert scored
+     urgent sat in the list amber, under a red "1 urgent". */
+  const isUrgentRow = (alert: ScoredAlert) => !alert.read && alert.score >= URGENT_SCORE;
+
   const renderPriorityBadge = (alert: ScoredAlert) => (
-    <span className={priorityChipClass(alert.score)} title={`Priority score: ${alert.score}`}>
+    <span
+      className={isUrgentRow(alert) ? 'g-chip g-chip--crit' : priorityChipClass(alert.score)}
+      title={`Priority score: ${alert.score}`}
+    >
       {getAlertPriorityCategory(alert.score)}
     </span>
   );
@@ -309,10 +318,11 @@ export function AlertsCard({ alerts, isExpanded = false, hideHeader = false, onR
        when it says something — a "low" badge on all 150 rows is noise. */
     const showPriority = isExpanded && (category === 'critical' || category === 'high');
     const detail = detailMessage(alert);
+    const urgentRow = isUrgentRow(alert);
 
     return (
       <div key={alert.id} className={`g-list__row${!read && isExpanded ? ' g-list__row--act' : ''}`}>
-        <i className={levelDotClass(alert.level)} />
+        <i className={urgentRow ? 'g-dot g-dot--crit' : levelDotClass(alert.level)} />
         <p>
           {getAlertTitle(alert)}
           {group.count > 1 && <b className="g-list__count">{group.count}×</b>}
@@ -323,7 +333,10 @@ export function AlertsCard({ alerts, isExpanded = false, hideHeader = false, onR
           )}
         </p>
         <div className="g-row">
-          {!isExpanded && <span className={levelChipClass(alert.level)}>{alert.level.toLowerCase()}</span>}
+          {/* "warn" in red would contradict itself; an urgent row says so. */}
+          {!isExpanded && (urgentRow
+            ? <span className="g-chip g-chip--crit">urgent</span>
+            : <span className={levelChipClass(alert.level)}>{alert.level.toLowerCase()}</span>)}
           {showPriority && renderPriorityBadge(alert)}
           {/* Icon, and only under the pointer. A labelled pill on every
               row made the least important control the loudest thing in
