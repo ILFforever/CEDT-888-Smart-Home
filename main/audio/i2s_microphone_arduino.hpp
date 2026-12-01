@@ -62,6 +62,13 @@ private:
     int32_t m_dc_offset;
     float m_gain;
 
+    // Continuous speech-band filter state. Keeping this across reads avoids
+    // discontinuities at the 64 ms WebSocket/ADPCM packet boundaries.
+    bool m_filter_initialized;
+    float m_previous_input;
+    float m_high_pass_output;
+    float m_low_pass_output;
+
     // Buffer size
     static const size_t BUFFER_SIZE = 512;
 

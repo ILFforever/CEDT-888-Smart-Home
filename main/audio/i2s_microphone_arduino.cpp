@@ -17,7 +17,11 @@ I2SMicrophoneArduino::I2SMicrophoneArduino(uint32_t sample_rate, int clk_gpio, i
     , m_last_rms(0)
     , m_last_peak(0)
     , m_dc_offset(0)
-    , m_gain(1.0f)
+    , m_gain(2.0f)
+    , m_filter_initialized(false)
+    , m_previous_input(0.0f)
+    , m_high_pass_output(0.0f)
+    , m_low_pass_output(0.0f)
 {
 }
 
@@ -44,12 +48,6 @@ esp_err_t I2SMicrophoneArduino::init()
         return ESP_FAIL;
     }
 
-    // Try configuring RX with 32-to-16 bit transformation (like some PDM mics need)
-    if (!m_i2s->configureRX(m_sample_rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_RX_TRANSFORM_NONE)) {
-        ESP_LOGE(TAG, "Failed to configure RX");
-        return ESP_FAIL;
-    }
-
     ESP_LOGI(TAG, "Arduino I2S PDM microphone initialized successfully");
     return ESP_OK;
 }
@@ -62,6 +60,7 @@ bool I2SMicrophoneArduino::start()
     }
 
     m_is_running = true;
+    m_filter_initialized = false;
     ESP_LOGI(TAG, "Microphone started - streaming audio");
     return true;
 }
@@ -74,9 +73,8 @@ void I2SMicrophoneArduino::stop()
 
     ESP_LOGI(TAG, "Stopping microphone...");
     m_is_running = false;
-    if (m_i2s) {
-        m_i2s->end();
-    }
+    // Keep the initialized I2S channel alive. end() deletes it, and start()
+    // cannot resume a deleted channel without a full reinitialization.
     ESP_LOGI(TAG, "Microphone stopped");
 }
 
@@ -160,19 +158,36 @@ esp_err_t I2SMicrophoneArduino::read_audio(int16_t* buffer, size_t buffer_size, 
         // Calculate audio levels on RAW samples (calculate_audio_levels handles filtering internally)
         calculate_audio_levels(buffer, samples_read);
 
-        // Apply software gain if needed
-        if (m_gain != 1.0f) {
-            for (size_t i = 0; i < samples_read; i++) {
-                int32_t sample = static_cast<int32_t>(buffer[i] * m_gain);
+        // Continuous 120 Hz high-pass removes the PDM DC bias and low rumble
+        // without the packet-edge jumps caused by subtracting a new mean from
+        // every block. A gentle 4 kHz low-pass rejects much of the PDM hiss
+        // while retaining the frequencies that carry speech intelligibility.
+        constexpr float HIGH_PASS_ALPHA = 0.9540f;
+        constexpr float LOW_PASS_ALPHA = 0.6110f;
 
-                // Clip to prevent overflow
-                if (sample > 32767) {
-                    buffer[i] = 32767;
-                } else if (sample < -32768) {
-                    buffer[i] = -32768;
-                } else {
-                    buffer[i] = static_cast<int16_t>(sample);
-                }
+        for (size_t i = 0; i < samples_read; i++) {
+            const float input = static_cast<float>(buffer[i]);
+            if (!m_filter_initialized) {
+                m_previous_input = input;
+                m_high_pass_output = 0.0f;
+                m_low_pass_output = 0.0f;
+                m_filter_initialized = true;
+            }
+
+            m_high_pass_output = input - m_previous_input +
+                                 HIGH_PASS_ALPHA * m_high_pass_output;
+            m_previous_input = input;
+            m_low_pass_output += LOW_PASS_ALPHA *
+                                 (m_high_pass_output - m_low_pass_output);
+
+            const int32_t sample = static_cast<int32_t>(m_low_pass_output * m_gain);
+
+            if (sample > 32767) {
+                buffer[i] = 32767;
+            } else if (sample < -32768) {
+                buffer[i] = -32768;
+            } else {
+                buffer[i] = static_cast<int16_t>(sample);
             }
         }
 
