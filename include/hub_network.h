@@ -56,6 +56,10 @@ void sendMeshSensorData(const char* jsonData);
 // Send Main_mesh local sensor data to backend
 void sendMainMeshLocalData(const char* jsonData);
 
+// Report the amp's current playback state to the backend so the dashboard
+// can show what is actually playing rather than what was last commanded.
+void sendAmpStatusToBackend();
+
 // Structure for alert data
 struct Alert {
   char message[100];

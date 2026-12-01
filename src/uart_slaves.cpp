@@ -26,6 +26,11 @@ MainMeshLocalSensors meshLocalSensors = {
 // Flag to trigger screen refresh when new sensor data arrives
 volatile bool meshSensorDataUpdated = false;
 
+// Main Amp playback state (populated from {"type":"status"} replies)
+AmpPlaybackState ampPlayback = {};
+
+volatile bool ampPlaybackChanged = false;
+
 // ============================================================================
 // Main Mesh UART Functions
 // ============================================================================
@@ -202,6 +207,17 @@ void sendAmpCommand(const char *cmd, const char *url)
   AmpSerial.println(output);
 }
 
+// Ask Main Amp for its current playback state
+void requestAmpStatus()
+{
+  JsonDocument doc;
+  doc["cmd"] = "status";
+
+  String output;
+  serializeJson(doc, output);
+  AmpSerial.println(output);
+}
+
 // Handle UART response from Main Amp
 void handleAmpResponse(String line)
 {
@@ -234,6 +250,44 @@ void handleAmpResponse(String line)
     unsigned long uptime = doc["uptime_ms"] | 0;
     Serial.printf("[AMP] PONG: seq=%u, uptime=%lums\n", seq, uptime);
 #endif
+
+    return;
+  }
+
+  // Handle status reply - this is what the dashboard's "Playing / Stopped"
+  // indicator is built from, so record it and flag real changes for upload.
+  if (doc.containsKey("type") && doc["type"] == "status")
+  {
+    bool playing = doc["playing"] | false;
+    const char *url = doc["url"] | "";
+    int volume = doc["volume"] | 0;
+    const char *source = doc["source"] | "stream";
+    bool fromSpiffs = (strcmp(source, "spiffs") == 0);
+    bool wifiConnected = doc["wifi_connected"] | false;
+
+    bool changed = !ampPlayback.valid ||
+                   ampPlayback.playing != playing ||
+                   ampPlayback.volume != volume ||
+                   strncmp(ampPlayback.url, url, sizeof(ampPlayback.url)) != 0;
+
+    ampPlayback.playing = playing;
+    strlcpy(ampPlayback.url, url, sizeof(ampPlayback.url));
+    ampPlayback.volume = volume;
+    ampPlayback.from_spiffs = fromSpiffs;
+    ampPlayback.wifi_connected = wifiConnected;
+    ampPlayback.updated_ms = millis();
+    ampPlayback.valid = true;
+
+    // The amp is answering, so it is alive even if pongs were missed
+    last_amp_pong_time = millis();
+    amp_status = playing ? 1 : 0;
+
+    if (changed)
+    {
+      ampPlaybackChanged = true;
+      Serial.printf("[AMP] Playback changed: %s vol=%d url=%s\n",
+                    playing ? "PLAYING" : "STOPPED", volume, ampPlayback.url);
+    }
 
     return;
   }

@@ -91,6 +91,8 @@ void checkMeshUARTData();
 void checkAmpUARTData();
 void sendMeshPingTask();
 void sendAmpPingTask();
+void requestAmpStatusTask();
+void reportAmpStatusTask();
 void checkMeshTimeout();
 void checkAmpTimeout();
 void processMQTTTask();
@@ -112,6 +114,8 @@ Task taskSendMeshPing(1000, TASK_FOREVER, &sendMeshPingTask);     // Send ping e
 Task taskSendAmpPing(1000, TASK_FOREVER, &sendAmpPingTask);       // Send ping every 1s
 Task taskCheckMeshTimeout(1000, TASK_FOREVER, &checkMeshTimeout); // Check timeout every 1s
 Task taskCheckAmpTimeout(1000, TASK_FOREVER, &checkAmpTimeout);   // Check timeout every 1s
+Task taskRequestAmpStatus(2000, TASK_FOREVER, &requestAmpStatusTask); // Ask amp what it's playing every 2s
+Task taskReportAmpStatus(1000, TASK_FOREVER, &reportAmpStatusTask);   // Push changes to backend, keepalive every 30s
 // ============================================================================
 // Setup and Main Loop
 // ============================================================================
@@ -307,6 +311,8 @@ void setup(void)
   scheduler.addTask(taskSendAmpPing);
   scheduler.addTask(taskCheckMeshTimeout);
   scheduler.addTask(taskCheckAmpTimeout);
+  scheduler.addTask(taskRequestAmpStatus);
+  scheduler.addTask(taskReportAmpStatus);
 
   taskUpdateTopBar.enable();
   taskUpdateContent.enable();
@@ -322,6 +328,8 @@ void setup(void)
   taskSendAmpPing.enable();
   taskCheckMeshTimeout.enable();
   taskCheckAmpTimeout.enable();
+  taskRequestAmpStatus.enable();
+  taskReportAmpStatus.enable();
   Serial.println("\n✅ All systems initialized - Ready!");
 
   contentArea.fillScreen(TFT_BLUE);
@@ -463,6 +471,50 @@ void checkMeshTimeout()
     Serial.println("[MESH] ✓ Connection restored!");
     mesh_status = 0; // back to standby
   }
+}
+
+// Task: Ask Main Amp what it is currently playing
+void requestAmpStatusTask()
+{
+  requestAmpStatus();
+}
+
+// Task: Push amp playback state to the backend
+// Sends on change so the dashboard reacts within a second or two, plus a slow
+// keepalive so the backend record does not expire while nothing changes.
+void reportAmpStatusTask()
+{
+  static unsigned long lastReportTime = 0;
+  const unsigned long KEEPALIVE_MS = 30000;
+
+  // Without WiFi the report cannot go out; leave the change flag set so it is
+  // sent as soon as we are back online
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    return;
+  }
+
+  bool stale = ampPlayback.valid &&
+               (millis() - ampPlayback.updated_ms >= AMP_STATUS_STALE_MS);
+  bool dueForKeepalive = (lastReportTime == 0) ||
+                         (millis() - lastReportTime >= KEEPALIVE_MS);
+
+  // A newly stale amp is itself a change worth reporting once
+  static bool wasStale = false;
+  if (stale != wasStale)
+  {
+    wasStale = stale;
+    ampPlaybackChanged = true;
+  }
+
+  if (!ampPlaybackChanged && !dueForKeepalive)
+  {
+    return;
+  }
+
+  ampPlaybackChanged = false;
+  lastReportTime = millis();
+  sendAmpStatusToBackend();
 }
 
 // Task: Check for Main Amp ping timeout

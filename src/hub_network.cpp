@@ -138,6 +138,60 @@ void sendHubHeartbeat() {
 }
 
 // ============================================================================
+// Report amplifier playback state to backend
+// ============================================================================
+void sendAmpStatusToBackend() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("[AmpStatus] WiFi not connected - skipping");
+    return;
+  }
+
+  HTTPClient http;
+  String url = String(BACKEND_SERVER_URL) + "/api/v1/devices/amp/status";
+
+  http.begin(url);
+  http.addHeader("Content-Type", "application/json");
+
+  if (HUB_API_TOKEN && strlen(HUB_API_TOKEN) > 0) {
+    String authHeader = String("Bearer ") + HUB_API_TOKEN;
+    http.addHeader("Authorization", authHeader.c_str());
+  }
+
+  http.setTimeout(5000);
+
+  // amp_reachable distinguishes "the amp says it is stopped" from
+  // "the amp has not answered us", which the dashboard renders differently.
+  bool ampReachable = ampPlayback.valid &&
+                      (millis() - ampPlayback.updated_ms < AMP_STATUS_STALE_MS);
+
+  JsonDocument doc;
+  doc["device_id"] = HUB_DEVICE_ID;
+  doc["amp_reachable"] = ampReachable;
+  doc["amp_playing"] = ampReachable && ampPlayback.playing;
+  doc["amp_url"] = ampReachable ? ampPlayback.url : "";
+  doc["amp_volume"] = ampPlayback.volume;
+  doc["amp_source"] = ampPlayback.from_spiffs ? "spiffs" : "stream";
+  doc["amp_wifi_connected"] = ampPlayback.wifi_connected;
+
+  String jsonString;
+  serializeJson(doc, jsonString);
+
+  int httpResponseCode = http.POST(jsonString);
+
+  if (httpResponseCode == 200) {
+    Serial.printf("[AmpStatus] ✓ Reported (%s, vol=%d)\n",
+                  doc["amp_playing"] ? "playing" : "stopped", ampPlayback.volume);
+  } else if (httpResponseCode > 0) {
+    Serial.printf("[AmpStatus] ✗ Failed (code: %d)\n", httpResponseCode);
+  } else {
+    Serial.printf("[AmpStatus] ✗ Connection failed: %s\n",
+                  http.errorToString(httpResponseCode).c_str());
+  }
+
+  http.end();
+}
+
+// ============================================================================
 // Check doorbell status from backend
 // ============================================================================
 DeviceStatus checkDoorbellStatus() {

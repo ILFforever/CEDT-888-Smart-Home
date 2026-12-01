@@ -31,6 +31,9 @@ void sendMeshCommand(const char *cmd, const char *param = nullptr);
 // Send command to Main Amp
 void sendAmpCommand(const char *cmd, const char *url);
 
+// Ask Main Amp what it is currently doing (replies with {"type":"status",...})
+void requestAmpStatus();
+
 // Handle UART response from Main Mesh
 void handleMeshResponse(String line);
 
@@ -51,5 +54,29 @@ extern MainMeshLocalSensors meshLocalSensors;
 
 // Flag to trigger screen refresh when new sensor data arrives
 extern volatile bool meshSensorDataUpdated;
+
+// Playback state as last reported by Main_amp over UART.
+// The amp only answers when asked, so this is refreshed by polling it
+// with requestAmpStatus() and parsing the {"type":"status"} reply.
+struct AmpPlaybackState {
+  bool playing;              // Amp is actively producing audio
+  char url[192];             // Stream URL or SPIFFS path currently loaded
+  int volume;                // 0-21
+  bool from_spiffs;          // true = local file, false = network stream
+  bool wifi_connected;       // Amp's own WiFi (it streams over its own link)
+  unsigned long updated_ms;  // millis() when the last status reply arrived
+  bool valid;                // false until the amp has answered at least once
+};
+
+// A status reply older than this means the amp has stopped answering and
+// its last known state should no longer be trusted.
+#define AMP_STATUS_STALE_MS 15000UL
+
+// Latest known amp playback state
+extern AmpPlaybackState ampPlayback;
+
+// Set when a status reply differs from what we last saw, so the reporting
+// task can push the change to the backend immediately instead of waiting.
+extern volatile bool ampPlaybackChanged;
 
 #endif
