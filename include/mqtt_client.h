@@ -23,4 +23,9 @@ bool isMQTTConnected();
 // Get MQTT client for advanced usage
 PubSubClient& getMQTTClient();
 
+// Publish one sensor reading (JSON) to smarthome/sensors/<deviceId>.
+// Returns false if MQTT is not connected or the publish fails, so the caller
+// can fall back to HTTP.
+bool publishSensorReading(const char* deviceId, const String& json);
+
 #endif

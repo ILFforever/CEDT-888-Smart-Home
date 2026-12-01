@@ -11,6 +11,10 @@ const int MQTT_PORT = 1883;
 const char* TOPIC_DOORBELL_RING = "smarthome/doorbell/ring";
 const char* TOPIC_HUB_COMMAND_TEMPLATE = "smarthome/device/%s/command"; // %s will be replaced with device ID
 const char* TOPIC_FACE_DETECTION = "smarthome/face/detection";
+const char* TOPIC_SENSORS_PREFIX = "smarthome/sensors/"; // + device id
+
+// Sensor messages are ~300-600 bytes; PubSubClient's default buffer is 256.
+const uint16_t MQTT_BUFFER_SIZE = 1024;
 
 // Global MQTT objects
 WiFiClient wifiClient;
@@ -107,6 +111,7 @@ void initMQTT(const char* clientIdParam, MqttDoorbellCallback callback, MqttFace
 
   mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
   mqttClient.setCallback(mqttMessageCallback);
+  mqttClient.setBufferSize(MQTT_BUFFER_SIZE);
 
   Serial.println("[MQTT] Initialized");
   Serial.printf("  Broker: %s:%d\n", MQTT_SERVER, MQTT_PORT);
@@ -175,6 +180,21 @@ void processMQTT() {
 // ============================================================================
 bool isMQTTConnected() {
   return mqttClient.connected();
+}
+
+// ============================================================================
+// Publish sensor reading to smarthome/sensors/<deviceId>
+// ============================================================================
+bool publishSensorReading(const char* deviceId, const String& json) {
+  if (!mqttClient.connected() || deviceId == nullptr || deviceId[0] == '\0') {
+    return false;
+  }
+  if (json.length() + 64 > MQTT_BUFFER_SIZE) {
+    Serial.printf("[MQTT] Sensor message too large (%u bytes) - using HTTP\n", json.length());
+    return false;
+  }
+  String topic = String(TOPIC_SENSORS_PREFIX) + deviceId;
+  return mqttClient.publish(topic.c_str(), json.c_str());
 }
 
 // ============================================================================
