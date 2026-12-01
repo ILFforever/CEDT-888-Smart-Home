@@ -10,6 +10,7 @@
 #include "AudioFileSourceBuffer.h"
 #include "AudioGeneratorMP3.h"
 #include "AudioOutputI2S.h"
+#include "oled_display.h"
 
 // WiFi credentials (defaults, can be changed via UART)
 String ssid = "ILFforever2";
@@ -40,6 +41,12 @@ String currentStation_url = "";
 bool isPlaying = false;
 bool isPlayingFromFS = false; // Track if we're playing from filesystem
 
+// OLED status info
+unsigned long lastPingMs = 0;  // last ping from Main LCD (link health)
+String lastCmd = "";           // last command shown on OLED
+#define LCD_LINK_TIMEOUT_MS 3000
+#define DOORBELL_FLASH_MS 5000
+
 // Task scheduler and tasks
 Scheduler taskScheduler;
 HardwareSerial MasterSerial(2); // Use UART2
@@ -51,10 +58,12 @@ void handleUARTResponse(String line);
 bool playFromFS(const char *filename);
 void stopAllPlayback();
 void ensureWiFiConnected();
+void oledTask();
 
 // Define tasks
 Task tAudioLoop(1, TASK_FOREVER, &audioLoopTask);     // Run audio loop as fast as possible
 Task taskCheckUART(20, TASK_FOREVER, &checkUARTData); // Check UART buffer every 20ms
+Task taskOled(250, TASK_FOREVER, &oledTask);          // Refresh OLED every 250ms
 
 // Lazy WiFi initialization - only connect when needed
 void ensureWiFiConnected()
@@ -158,6 +167,9 @@ void setup()
   pinMode(LED_PIN, OUTPUT);
   digitalWrite(LED_PIN, LOW); // Start with LED off
 
+  // Onboard 0.42" OLED (I2C) - optional, amp works without it
+  oledBegin();
+
   // WiFi will be initialized on-demand when streaming is needed
   Serial.println("WiFi: Lazy init (will connect when streaming)");
 
@@ -213,9 +225,11 @@ void setup()
   taskScheduler.init();
   taskScheduler.addTask(tAudioLoop);
   taskScheduler.addTask(taskCheckUART);
+  taskScheduler.addTask(taskOled);
 
   tAudioLoop.enable();
   taskCheckUART.enable();
+  taskOled.enable();
 
   Serial.println("✅ Ready - waiting for UART commands from LCD");
 }
@@ -254,6 +268,7 @@ void handleUARTResponse(String line)
   // Handle ping request - respond with pong (silently)
   if (doc.containsKey("type") && doc["type"] == "ping")
   {
+    lastPingMs = millis();
     StaticJsonDocument<256> response;
     response["type"] = "pong";
     response["seq"] = doc["seq"];
@@ -270,7 +285,33 @@ void handleUARTResponse(String line)
 
   if (doc.containsKey("cmd"))
   {
-    if (strcmp(doc["cmd"], "play") == 0)
+    // Remember last command for the OLED, e.g. "play click", "volume 15".
+    // Skip "status": the LCD polls it every 2 s and would hide everything else.
+    if (strcmp(doc["cmd"], "status") != 0)
+    {
+      lastCmd = doc["cmd"].as<String>();
+      const char *u = doc["url"] | "";
+      if (doc.containsKey("level"))
+        lastCmd += " " + doc["level"].as<String>();
+      else if (strncmp(u, "http", 4) == 0)
+        lastCmd += " stream";
+      else if (*u)
+        lastCmd += " " + String(u);
+    }
+
+    if (strcmp(doc["cmd"], "doorbell") == 0)
+    {
+      // Doorbell rang: flash the OLED and play the chime from SPIFFS
+      oledShowDoorbell(DOORBELL_FLASH_MS);
+      String filename = doc["url"] | "success";
+      if (!filename.endsWith(".mp3"))
+        filename += ".mp3";
+      if (!filename.startsWith("/"))
+        filename = "/" + filename;
+      playFromFS(filename.c_str());
+      Serial.println("🔔 Doorbell - flashing OLED");
+    }
+    else if (strcmp(doc["cmd"], "play") == 0)
     {
       String url = doc["url"];
       Serial.printf("🎵 Play command - URL length: %d\n", url.length());
@@ -437,6 +478,20 @@ void loop()
 {
   // Execute all scheduled tasks
   taskScheduler.execute();
+}
+
+// Task callback: refresh OLED status / doorbell animation
+void oledTask()
+{
+  OledStatus s;
+  s.wifiConnected = (WiFi.status() == WL_CONNECTED);
+  s.rssi = s.wifiConnected ? WiFi.RSSI() : 0;
+  s.lcdLinkOk = lastPingMs != 0 && (millis() - lastPingMs) < LCD_LINK_TIMEOUT_MS;
+  s.playing = isPlaying;
+  s.volume = audio.getVolume();
+  s.source = currentStation_url.c_str();
+  s.lastCmd = lastCmd.c_str();
+  oledUpdate(s);
 }
 
 // Task callback: Audio processing
