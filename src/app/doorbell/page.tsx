@@ -159,6 +159,8 @@ export default function DoorbellControlPage() {
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [audioDebugInfo, setAudioDebugInfo] = useState<string>("Initializing...");
   const [videoFrameUrl, setVideoFrameUrl] = useState<string | null>(null);
+  // Frames per second actually arriving in this browser; null until measured.
+  const [videoFps, setVideoFps] = useState<number | null>(null);
   const avStreamRef = useRef<DoorbellAvStream | null>(null);
 
   // Load saved device_id from localStorage on mount
@@ -178,6 +180,7 @@ export default function DoorbellControlPage() {
       avStreamRef.current?.disconnect();
       avStreamRef.current = null;
       setVideoFrameUrl(null);
+      setVideoFps(null);
       return;
     }
 
@@ -191,6 +194,7 @@ export default function DoorbellControlPage() {
         setVideoFrameUrl(currentFrameUrl);
         setStreamError(null);
       },
+      onVideoFps: setVideoFps,
       onStatus: setAudioDebugInfo,
       onError: setStreamError,
     });
@@ -205,6 +209,7 @@ export default function DoorbellControlPage() {
       if (avStreamRef.current === stream) avStreamRef.current = null;
       if (currentFrameUrl) URL.revokeObjectURL(currentFrameUrl);
       setVideoFrameUrl(null);
+      setVideoFps(null);
     };
   }, [cameraActive, micActive, streamDeviceId]);
 
@@ -1049,7 +1054,12 @@ export default function DoorbellControlPage() {
 
               <div className="g-media" style={{ minHeight: 320 }}>
                 {(cameraActive || streamConnecting) && (
-                  <span className="g-media__badge"><span className="g-dot g-dot--ok" /> {streamConnecting ? "CONNECTING" : "LIVE"}</span>
+                  <span className="g-media__badge" title="Video frames received by this browser per second">
+                    {/* Amber dot when the stream is open but frames have nearly stopped. */}
+                    <span className={`g-dot ${!streamConnecting && videoFps !== null && videoFps < 1 ? "g-dot--warn" : "g-dot--ok"}`} />
+                    {streamConnecting ? "CONNECTING" : "LIVE"}
+                    {!streamConnecting && videoFps !== null && <span className="g-mono">· {videoFps.toFixed(1)} FPS</span>}
+                  </span>
                 )}
                 {streamConnecting ? (
                   <div className="g-media__empty">
@@ -1092,7 +1102,7 @@ export default function DoorbellControlPage() {
                   <div><strong>Combined audio/video WebSocket</strong></div>
                   <div>Status: {audioDebugInfo}</div>
                   <div>Transport: one timestamped binary stream</div>
-                  <div>Format: JPEG 5 FPS + IMA ADPCM 16 kHz mono</div>
+                  <div>Format: JPEG{cameraActive && videoFps !== null ? ` ${videoFps.toFixed(1)} FPS measured` : ""} + IMA ADPCM 16 kHz mono</div>
                 </div>
               )}
             </section>
