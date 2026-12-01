@@ -277,7 +277,7 @@ void setup(void)
   // Initialize heartbeat module
 
   initHeartbeat(
-      "http://embedded-smarthome.fly.dev",                                // Backend URL
+      "http://arduino-888.duckdns.org",                                   // Backend URL
       "hb_001",                                                           // Hub device ID
       "hub",                                                              // Device type
       "f59ac83960ac8d7cd4fdc2915af85ed30ce562b410cfc0217b88b6fd2f7c4739", // Hub API token
