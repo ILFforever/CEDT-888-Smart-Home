@@ -9,8 +9,35 @@ services:
       - ../../.env
     environment:
       - PORT=5000
+      # Time-series DB (sensor history). Values come from deploy/oracle/.env.
+      - INFLUX_URL=http://influxdb:8086
+      - INFLUX_TOKEN=${INFLUX_TOKEN:?Set INFLUX_TOKEN in deploy/oracle/.env}
+      - INFLUX_ORG=${INFLUX_ORG:-smarthome}
+      - INFLUX_BUCKET=${INFLUX_BUCKET:-sensors}
+    depends_on:
+      - influxdb
     restart: unless-stopped
     # No "ports:" on purpose. Only Caddy can reach the backend.
+
+  influxdb:
+    image: influxdb:2.7
+    restart: unless-stopped
+    environment:
+      # First-start setup only (ignored once the data volume exists).
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_ADMIN_USER:-admin}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_ADMIN_PASSWORD:?Set INFLUX_ADMIN_PASSWORD in deploy/oracle/.env}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG:-smarthome}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET:-sensors}
+      - DOCKER_INFLUXDB_INIT_RETENTION=${INFLUX_RETENTION:-90d}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUX_TOKEN}
+    volumes:
+      - influx_data:/var/lib/influxdb2
+      - influx_config:/etc/influxdb2
+    # Localhost only - not reachable from the internet. Open the web UI with an
+    # SSH tunnel: ssh -L 8086:localhost:8086 oracle  ->  http://localhost:8086
+    ports:
+      - "127.0.0.1:8086:8086"
 
   caddy:
     image: caddy:2
@@ -31,3 +58,5 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  influx_data:
+  influx_config:

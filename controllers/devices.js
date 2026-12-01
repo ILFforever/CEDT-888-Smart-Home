@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { sendAlertNotification } = require('../utils/emailNotifications');
 const { ALERT_LEVELS } = require('../models/Alert');
 const { checkThresholdsAndAlert } = require('../utils/sensorThresholds');
+const { writeSensorReading, querySensorReadings, isInfluxEnabled } = require('../config/influx');
 
 // ============================================================================
 // In-Memory Cache for Throttling (reduces Firebase writes by 95%)
@@ -397,6 +398,9 @@ const handleSensorData = async (req, res) => {
       timestamp: Date.now()
     };
 
+    // Time-series store gets every reading (not throttled like Firestore)
+    writeSensorReading(device_id, req.device?.type, sensors, sensorData.timestamp);
+
     // Check if we should write (significant change or time elapsed)
     const shouldWrite = shouldWriteToFirebase(device_id, sensorData, 'sensor');
 
@@ -471,6 +475,9 @@ const handleRoomSensorData = async (req, res) => {
 
     // Room sensors already throttle on ESP32 side - always write to Firebase
     const shouldWrite = true;
+
+    // Time-series store (InfluxDB) gets every reading
+    writeSensorReading(device_id, device_type || 'environmental_sensor', data, timestampMs);
 
     // console.log(`[RoomSensor] ${device_id} - Writing to Firebase (forwarded by: ${forwarded_by})`);
 
@@ -2574,6 +2581,30 @@ const getSensorReadings = async (req, res) => {
 
     // console.log(`[SensorReadings] ${device_id} - Fetching last ${hoursInt} hours of data`);
 
+    // Prefer the time-series DB. Window: 5 min for <= 24h, 30 min for longer
+    // ranges (override with ?window=<minutes>). Falls back to Firestore below
+    // if Influx is disabled or the query fails.
+    if (isInfluxEnabled()) {
+      const windowMinutes = parseInt(req.query.window) || (hoursInt <= 24 ? 5 : 30);
+      try {
+        const readings = await querySensorReadings(device_id, hoursInt, windowMinutes, limitInt);
+        const endTime = new Date();
+        return res.json({
+          status: 'ok',
+          device_id,
+          start: new Date(endTime.getTime() - hoursInt * 60 * 60 * 1000).toISOString(),
+          end: endTime.toISOString(),
+          hours: hoursInt,
+          count: readings.length,
+          interval_minutes: windowMinutes,
+          source: 'influxdb',
+          readings
+        });
+      } catch (influxError) {
+        console.error('[SensorReadings] Influx query failed, falling back to Firestore:', influxError.message);
+      }
+    }
+
     const db = getFirestore();
     const deviceRef = db.collection('devices').doc(device_id);
 
@@ -2612,6 +2643,7 @@ const getSensorReadings = async (req, res) => {
       hours: hoursInt,
       count: readings.length,
       interval_minutes: 30,
+      source: 'firestore',
       readings
     });
 

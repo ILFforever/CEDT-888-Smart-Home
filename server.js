@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 const connectDB = require('./config/db');
 const { initializeFirebase } = require('./config/firebase');
 const { initMQTT } = require('./config/mqtt');
+const { initInflux, closeInflux } = require('./config/influx');
 const enforceHttpsExceptIoT = require('./middleware/httpsEnforcement');
 const cors = require('cors');
 const { initWebSocketServer } = require('./services/websocketStream');
@@ -19,6 +20,9 @@ initializeFirebase();
 
 // Initialize MQTT client (publish-only)
 initMQTT();
+
+// Initialize InfluxDB time-series store (no-op if INFLUX_* env vars are unset)
+initInflux();
 
 const app = express();
 
@@ -75,7 +79,8 @@ process.on('unhandledRejection', (err, promise) => {
 // Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('SIGTERM received, shutting down gracefully...');
-  server.close(() => {
+  server.close(async () => {
+    await closeInflux();
     console.log('Server closed');
     process.exit(0);
   });
@@ -83,7 +88,8 @@ process.on('SIGTERM', () => {
 
 process.on('SIGINT', () => {
   console.log('SIGINT received, shutting down gracefully...');
-  server.close(() => {
+  server.close(async () => {
+    await closeInflux();
     console.log('Server closed');
     process.exit(0);
   });
