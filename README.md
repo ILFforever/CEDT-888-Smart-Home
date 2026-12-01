@@ -233,7 +233,7 @@ The `Frontend` branch contains the Next.js web dashboard. Per the branch convent
 
 - Node.js (v18 or higher recommended for Next.js 16)
 - npm
-- Backend API running (see the `Backend` branch), or use the hosted API at `https://embedded-smarthome.fly.dev`
+- Backend API running (see the `Backend` branch), or use the hosted API at `https://arduino-888.duckdns.org`
 
 ### Getting Started
 
@@ -262,7 +262,7 @@ The API base URL is provided via `NEXT_PUBLIC_API_URL` (see the `dev`/`online`/`
 
 ```
 NEXT_PUBLIC_API_URL=http://localhost:5000        # local backend
-NEXT_PUBLIC_API_URL=https://embedded-smarthome.fly.dev  # hosted backend
+NEXT_PUBLIC_API_URL=https://arduino-888.duckdns.org  # hosted backend
 ```
 
 ### Home Assistant Chat
@@ -364,7 +364,7 @@ MIT License - See LICENSE file for details
 
 ## 🔗 Resources
 
-- **Backend API**: https://embedded-smarthome.fly.dev
+- **Backend API**: https://arduino-888.duckdns.org
 - **Documentation**: Available in each branch
 - **ESP-IDF**: https://docs.espressif.com/projects/esp-idf/
 - **PlatformIO**: https://platformio.org/

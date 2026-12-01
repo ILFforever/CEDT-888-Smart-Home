@@ -154,7 +154,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="login__foot">Encrypted connection to embedded-smarthome.fly.dev</p>
+        <p className="login__foot">Encrypted connection to arduino-888.duckdns.org</p>
       </div>
     </main>
   );
