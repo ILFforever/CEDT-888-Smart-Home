@@ -18,12 +18,11 @@ interface AlertPhotoProps {
   title: string;
   /** e.g. "2m ago · Hall doorbell" */
   caption: string;
+  /** Edge of the square thumbnail, in px. Tiny by default: it marks a log line, it does not replace it. */
   size?: number;
-  /** Fill the width of its container (the home banner) instead of a square thumbnail. */
-  wide?: boolean;
 }
 
-export function AlertPhotoThumb({ url, title, caption, size = 44, wide = false }: AlertPhotoProps) {
+export function AlertPhotoThumb({ url, title, caption, size = 24 }: AlertPhotoProps) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const modal = useModalTransition(open ? { url, title, caption } : null);
@@ -48,8 +47,8 @@ export function AlertPhotoThumb({ url, title, caption, size = 44, wide = false }
     <>
       <button
         type="button"
-        className={`alert-photo${wide ? ' alert-photo--wide' : ''}`}
-        style={wide ? undefined : { width: size, height: size }}
+        className="alert-photo"
+        style={{ width: size, height: size }}
         aria-label={`View doorbell photo: ${title}, ${caption}`}
         onClick={e => {
           // Rows sit inside cards that open on click; this opens the photo only.

@@ -261,12 +261,22 @@ export default function DashboardPage() {
   /* One headline, chosen by what is actually worst — not by what happened
      most recently. A months-old log line used to outrank six offline
      devices simply because it was an alert. */
+  type AlertPhoto = { url: string; title: string; caption: string };
+  const photoFor = (a: Alert): AlertPhoto | undefined => {
+    const url = unknownVisitorPhoto(a);
+    return url
+      ? { url, title: getAlertTitle(a), caption: `${relativeTime(a.timestamp)} · ${labelForId(a.source)}` }
+      : undefined;
+  };
+
   const home = ((): {
     summary: string;
     headline: string | null;
     detail: string;
     tone: 'ok' | 'warn' | 'crit';
     action: { card: string; label: string };
+    /** Tiny doorbell photo beside the detail line, for an unknown visitor. */
+    photo?: AlertPhoto;
     /* Evidence, not a restatement. This was a tile showing one number,
        and that number was always one the headline had already said —
        "6 devices have stopped reporting" beside "NOT REPORTING 6 of 6".
@@ -276,10 +286,9 @@ export default function DashboardPage() {
        half-empty grid. */
     aside: {
       label: string;
-      items: { text: string; sub: string }[];
+      /** photo: tiny doorbell snapshot for an unknown-person entry. */
+      items: { text: string; sub: string; photo?: AlertPhoto }[];
       more: number;
-      /** An unknown visitor's doorbell photo, shown in place of the list. */
-      photo?: { url: string; title: string; caption: string };
     } | null;
   } => {
     const offline = devicesStatus?.summary.offline ?? 0;
@@ -377,31 +386,19 @@ export default function DashboardPage() {
         detail: `${labelForId(topUrgent.source)} · ${relativeTime(topUrgent.timestamp)}`,
         tone: 'warn',
         action: { card: 'alerts', label: 'See the alert' },
+        photo: photoFor(topUrgent),
         /* What else came in around it — one alert alone means something
            different from one alert at the top of a run of them. Not
            filtered to urgent: with a single urgent alert that list is
-           empty, and an empty column is what we are getting rid of. */
-        /* An unknown person at the door is a question only the picture can
-           answer — a courier, a neighbour, someone trying the handle — so
-           show it here rather than one click away. Otherwise, what else came
-           in around it. */
-        aside: unknownVisitorPhoto(topUrgent)
-          ? {
-              label: 'Doorbell photo',
-              items: [],
-              more: 0,
-              photo: {
-                url: unknownVisitorPhoto(topUrgent) as string,
-                title: getAlertTitle(topUrgent),
-                caption: `${relativeTime(topUrgent.timestamp)} · ${labelForId(topUrgent.source)}`,
-              },
-            }
-          : byPriority.length > 1
+           empty, and an empty column is what we are getting rid of.
+           Unknown visitors carry a tiny doorbell photo. */
+        aside: byPriority.length > 1
           ? {
               label: 'Also recent',
               items: byPriority.slice(1, 4).map(a => ({
                 text: getAlertTitle(a),
                 sub: relativeTime(a.timestamp),
+                photo: photoFor(a),
               })),
               more: Math.max(0, byPriority.length - 4),
             }
@@ -525,7 +522,12 @@ export default function DashboardPage() {
                 <span className={`g-dot g-dot--${home.tone}`} aria-hidden="true" />
                 {home.headline}
               </h2>
-              <p className="dash-hero__lede">{home.detail}</p>
+              <p className="dash-hero__lede">
+                {home.photo && (
+                  <AlertPhotoThumb url={home.photo.url} title={home.photo.title} caption={home.photo.caption} />
+                )}
+                {home.detail}
+              </p>
               {/* One button. The second was hardcoded "What happened
                   today" on every state, and it opened the activity card
                   that is already on screen a few hundred pixels below. */}
@@ -538,18 +540,15 @@ export default function DashboardPage() {
             {home.aside && (
               <div className="g-tile dash-hero__aside">
                 <p className="g-label">{home.aside.label}</p>
-                {home.aside.photo && (
-                  <AlertPhotoThumb
-                    wide
-                    url={home.aside.photo.url}
-                    title={home.aside.photo.title}
-                    caption={home.aside.photo.caption}
-                  />
-                )}
                 <ul>
                   {home.aside.items.map((item, i) => (
                     <li key={`${item.text}-${i}`} className="dash-hero__ev">
-                      <b>{item.text}</b>
+                      <div className="dash-hero__ev-main">
+                        {item.photo && (
+                          <AlertPhotoThumb url={item.photo.url} title={item.photo.title} caption={item.photo.caption} />
+                        )}
+                        <b>{item.text}</b>
+                      </div>
                       <span>{item.sub}</span>
                     </li>
                   ))}
