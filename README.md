@@ -379,3 +379,9 @@ For questions or issues:
 ---
 
 **Built with ❤️ by Arduino888 Team | Chulalongkorn University 2025**
+
+## Changes 2026-12-01 (branch `Frontend-ai`)
+
+- Chat assistant tool `analyze_visitor_photo`: describes a saved doorbell snapshot with the cloud vision model (people, what they carry, delivery uniform, safety concerns). It never identifies people; names come from on-device face recognition. Covers rubric 7.2 (cloud AI on the camera output).
+- Model: `LLM_VISION_MODEL`, defaulting to `LLM_MODEL`. If the chat says photo analysis is unavailable, set `LLM_VISION_MODEL` to a vision model the gateway offers.
+- Not yet tested against the real gateway. Merge into `Frontend` after a test on a preview deploy.
