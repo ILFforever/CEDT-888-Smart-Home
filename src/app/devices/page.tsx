@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, BellRing, Droplets, Home, Radio, Thermometer, Wind } from 'lucide-react';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import { SystemStatusCard } from '@/components/dashboard/SystemStatusCard';
+import { HardwareViewToggle, SystemStatusCard, type HardwareView } from '@/components/dashboard/SystemStatusCard';
 import Link from 'next/link';
 import GlassBar from '@/components/glass/GlassBar';
 import { PageSkeleton } from '@/components/glass/Skeleton';
@@ -41,6 +41,7 @@ function visitorTimestamp(visitor: Visitor) {
 }
 
 export default function DevicesPage() {
+  const [hardwareView, setHardwareView] = useState<HardwareView>('devices');
   const [devicesStatus, setDevicesStatus] = useState<DevicesStatus | null>(null);
   const [hubSensors, setHubSensors] = useState<HubSensorResponse['sensors'] | null>(null);
   const [hubAmp, setHubAmp] = useState<HubAmpState | null>(null);
@@ -182,9 +183,12 @@ export default function DevicesPage() {
               <h2>All hardware</h2>
               <p className="g-sub">Sensors, locks and supporting boards enrolled with this home.</p>
             </div>
-            <span className="g-label">{devicesStatus?.summary.online ?? 0} of {devicesStatus?.summary.total ?? 0} online</span>
+            <div className="devices-inventory__tools">
+              <HardwareViewToggle value={hardwareView} onChange={setHardwareView} />
+              <span className="g-label">{devicesStatus?.summary.online ?? 0} of {devicesStatus?.summary.total ?? 0} online</span>
+            </div>
           </header>
-          <SystemStatusCard devicesStatus={devicesStatus} isExpanded />
+          <SystemStatusCard devicesStatus={devicesStatus} isExpanded viewMode={hardwareView} />
         </section>
       </main>
     </ProtectedRoute>

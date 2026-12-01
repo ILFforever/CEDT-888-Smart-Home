@@ -16,9 +16,27 @@ import {
 interface SystemStatusCardProps {
   devicesStatus: DevicesStatus | null;
   isExpanded?: boolean;
+  /* Controlled view for the Devices page, which puts the toggle in its own
+     section header (HardwareViewToggle). Leave unset and the panel shows
+     its own toggle, as in the home page's dialog. */
+  viewMode?: HardwareView;
 }
 
-type ViewMode = 'devices' | 'sensors';
+export type HardwareView = 'devices' | 'sensors';
+type ViewMode = HardwareView;
+
+export function HardwareViewToggle({ value, onChange }: { value: HardwareView; onChange: (v: HardwareView) => void }) {
+  return (
+    <div className="g-seg" data-choice aria-label="Show devices or sensors">
+      <button type="button" aria-current={value === 'devices' ? 'true' : undefined} onClick={() => onChange('devices')}>
+        <Cpu size={15} aria-hidden="true" /> Devices
+      </button>
+      <button type="button" aria-current={value === 'sensors' ? 'true' : undefined} onClick={() => onChange('sensors')}>
+        <Radio size={15} aria-hidden="true" /> Sensors
+      </button>
+    </div>
+  );
+}
 
 const SENSOR_TYPES = new Set(['sensor', 'gas_sensor']);
 const RING_CIRCUMFERENCE = 56.5;
@@ -118,7 +136,7 @@ function DeviceName({ device }: { device: Device }) {
   );
 }
 
-export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemStatusCardProps) {
+export function SystemStatusCard({ devicesStatus, isExpanded = false, viewMode: controlledView }: SystemStatusCardProps) {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<ViewMode>('devices');
   const [selectedSensor, setSelectedSensor] = useState<Device | null>(null);
@@ -136,7 +154,6 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
   const boardDevices = allDevices.filter((device) => !isSensor(device));
   const onlineBoards = boardDevices.filter((device) => device.online).length;
   const onlineSensors = sensorDevices.filter((device) => device.online).length;
-  const devicesNeedingAttention = allDevices.filter((device) => !device.online || (getBatteryPercent(device) ?? 100) <= 20).length;
 
   /** The freshest last_seen we hold across every board. */
   const lastHeardFrom = allDevices.length
@@ -234,21 +251,14 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
     );
   }
 
-  const displayDevices = viewMode === 'devices' ? boardDevices : sensorDevices;
+  const view: ViewMode = controlledView ?? viewMode;
+  const displayDevices = view === 'devices' ? boardDevices : sensorDevices;
 
   return (
     <div className="g-stack">
-      <div className="g-row g-row--between g-row--wrap">
-        <div className="g-seg" data-choice aria-label="System status view">
-          <button aria-current={viewMode === 'devices' ? 'true' : undefined} onClick={() => setViewMode('devices')}>
-            <Cpu size={15} /> Devices
-          </button>
-          <button aria-current={viewMode === 'sensors' ? 'true' : undefined} onClick={() => setViewMode('sensors')}>
-            <Radio size={15} /> Sensors
-          </button>
-        </div>
-        <span className={`g-pill ${devicesNeedingAttention ? 'is-warn' : 'is-ok'}`}><i /> {devicesNeedingAttention || 'No'} {devicesNeedingAttention === 1 ? 'needs' : 'need'} attention</span>
-      </div>
+      {/* The "No need attention" pill is gone: the tiles below already say
+          how many are online, and the table marks each one that is not. */}
+      {!controlledView && <HardwareViewToggle value={viewMode} onChange={setViewMode} />}
 
       <div className="dash-modal-grid">
         <div className="g-tile">
@@ -271,10 +281,10 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
 
       {displayDevices.length > 0 ? (
         <div className="g-scroll">
-          <table className="g-table" aria-label={viewMode === 'devices' ? 'System devices' : 'System sensors'}>
+          <table className="g-table" aria-label={view === 'devices' ? 'System devices' : 'System sensors'}>
             <thead>
               <tr>
-                <th>{viewMode === 'devices' ? 'Device' : 'Sensor'}</th>
+                <th>{view === 'devices' ? 'Device' : 'Sensor'}</th>
                 <th>Type</th>
                 <th>Status</th>
                 <th>Battery</th>
@@ -313,7 +323,7 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
                     </td>
                     <td>{formatTimestamp(device.last_seen)}</td>
                     <td className="g-num-cell">
-                      {viewMode === 'sensors' ? (
+                      {view === 'sensors' ? (
                         <button className="g-btn g-btn--ghost" onClick={() => setSelectedSensor(device)}>Details</button>
                       ) : canOpen ? (
                         <button className="g-btn g-btn--ghost" onClick={handleDeviceClick(device)}>Open</button>
@@ -329,7 +339,7 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
         </div>
       ) : (
         <div className="g-empty">
-          <strong>No {viewMode === 'devices' ? 'devices' : 'sensors'} found</strong>
+          <strong>No {view === 'devices' ? 'devices' : 'sensors'} found</strong>
           <p>They will appear here after the backend reports enrolled hardware.</p>
         </div>
       )}
