@@ -1,0 +1,17 @@
+# Caddy config for the Oracle VM.
+#
+# Two site blocks on purpose:
+#   http://  -> ESP32 boards use plain HTTP (and ws://). This block must stay
+#               HTTP-only. Do NOT let Caddy redirect it to HTTPS, because the
+#               boards cannot do TLS.
+#   https:// -> the web dashboard. Caddy gets and renews the certificate itself.
+#
+# {$DOMAIN} is read from the environment (set in deploy/oracle/.env).
+
+http://{$DOMAIN} {
+	reverse_proxy backend:5000
+}
+
+https://{$DOMAIN} {
+	reverse_proxy backend:5000
+}

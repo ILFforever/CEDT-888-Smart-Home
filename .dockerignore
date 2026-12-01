@@ -1,3 +1,7 @@
+# Git history and deploy config (not needed in the image)
+.git/
+deploy/
+
 # Dependencies
 node_modules/
 
