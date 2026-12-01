@@ -4,11 +4,8 @@ import { deviceLabel } from '@/utils/deviceNames';
 import type {
   DevicesStatus,
   Alert,
-  TemperatureData,
   GasReading,
-  DoorWindow,
   DoorbellControl,
-  SecurityDevice,
   SensorReading,
   SensorData,
   HubSensorData,
@@ -93,184 +90,28 @@ export async function getAllDevices(): Promise<DevicesStatus> {
   }
 }
 
-// Mock data generators (until sensors are integrated)
+/* No mock data. These generators used to stand in whenever a request failed
+   or a sensor had nothing to report, and the dashboard drew the invented
+   readings as if they were live: three "Sensor N" gas bars at random ppm
+   while every real sensor was offline. A home safety screen must say "not
+   reporting" instead of making numbers up, so every caller now returns an
+   empty result and the cards show their own empty state. */
 
-export function generateMockAlerts(): Alert[] {
-  return [
-    {
-      id: '1',
-      level: 'IMPORTANT',
-      message: 'Front door has been unlocked for 10 minutes',
-      source: 'door_01',
-      tags: ['device-log', 'error'],
-      timestamp: new Date(Date.now() - 600000).toISOString(),
-      read: false,
-      created_at: new Date(Date.now() - 600000).toISOString()
-    },
-    {
-      id: '2',
-      level: 'WARN',
-      message: 'Living room temperature is 32°C',
-      source: 'temp_01',
-      tags: ['device-log', 'warning'],
-      timestamp: new Date(Date.now() - 300000).toISOString(),
-      read: false,
-      created_at: new Date(Date.now() - 300000).toISOString()
-    },
-    {
-      id: '3',
-      level: 'INFO',
-      message: 'Motion detected at front door',
-      source: 'db_001',
-      tags: ['face-detection', 'recognized'],
-      timestamp: new Date(Date.now() - 120000).toISOString(),
-      read: true,
-      created_at: new Date(Date.now() - 120000).toISOString()
-    }
-  ];
-}
-
-export function generateMockTemperatureData(): TemperatureData[] {
-  const rooms = ['Hub', 'Living Room', 'Bedroom', 'Kitchen'];
-  const now = Date.now();
-
-  return rooms.map((room, idx) => {
-    const baseTemp = 22 + idx * 2;
-    const history: SensorReading[] = [];
-
-    // Generate 24 hours of data (1 point per hour)
-    for (let i = 24; i >= 0; i--) {
-      history.push({
-        timestamp: new Date(now - i * 3600000).toISOString(),
-        value: baseTemp + Math.random() * 4 - 2
-      });
-    }
-
-    return {
-      room,
-      current: baseTemp + Math.random() * 4 - 2,
-      humidity: 40 + Math.random() * 30,
-      history
-    };
-  });
-}
-
-export function generateMockGasReadings(): GasReading[] {
-  // Renamed to Sensor 1, Sensor 2, Sensor 3 (removed specific location names)
-  const sensorCount = 3;
-  const now = Date.now();
-
-  return Array.from({ length: sensorCount }, (_, idx) => {
-    const basePPM = 50 + idx * 20;
-    const history: SensorReading[] = [];
-
-    // Generate 24 hours of data
-    for (let i = 24; i >= 0; i--) {
-      history.push({
-        timestamp: new Date(now - i * 3600000).toISOString(),
-        value: basePPM + Math.random() * 30
-      });
-    }
-
-    const currentPPM = basePPM + Math.random() * 30;
-    let status: 'safe' | 'warning' | 'danger' = 'safe';
-    if (currentPPM > 150) status = 'danger';
-    else if (currentPPM > 100) status = 'warning';
-
-    return {
-      sensor_id: `gas_0${idx + 1}`,
-      location: `Sensor ${idx + 1}`,
-      ppm: currentPPM,
-      status,
-      history
-    };
-  });
-}
-
-export function generateMockDoorsWindows(): DoorWindow[] {
-  return [
-    {
-      id: 'door_01',
-      name: 'Front Door',
-      location: 'Entrance',
-      type: 'door',
-      status: 'unlocked',
-      last_changed: new Date(Date.now() - 600000).toISOString(),
-      battery: 85
-    },
-    {
-      id: 'door_02',
-      name: 'Back Door',
-      location: 'Kitchen',
-      type: 'door',
-      status: 'locked',
-      last_changed: new Date(Date.now() - 7200000).toISOString(),
-      battery: 92
-    },
-    {
-      id: 'window_01',
-      name: 'Living Room Window',
-      location: 'Living Room',
-      type: 'window',
-      status: 'closed',
-      last_changed: new Date(Date.now() - 3600000).toISOString(),
-      battery: 78
-    },
-    {
-      id: 'window_02',
-      name: 'Bedroom Window',
-      location: 'Bedroom',
-      type: 'window',
-      status: 'open',
-      last_changed: new Date(Date.now() - 1800000).toISOString(),
-      battery: 88
-    }
-  ];
-}
-
-export function generateMockDoorbellControl(): DoorbellControl {
-  return {
-    camera_active: false,
-    mic_active: false,
-    face_recognition: true,
-    last_activity: new Date(Date.now() - 120000).toISOString(),
-    visitor_count_today: 3
-  };
-}
-
-export function generateMockSecurityDevices(): SecurityDevice[] {
-  return [
-    {
-      id: 'lock_01',
-      name: 'Front Door Lock',
-      type: 'lock',
-      status: 'unlocked',
-      location: 'Front Door',
-      battery: 75
-    },
-    {
-      id: 'lock_02',
-      name: 'Back Door Lock',
-      type: 'lock',
-      status: 'locked',
-      location: 'Back Door',
-      battery: 82
-    },
-    {
-      id: 'alarm_01',
-      name: 'Main Alarm',
-      type: 'alarm',
-      status: 'disarmed',
-      location: 'Control Panel'
-    },
-    {
-      id: 'camera_01',
-      name: 'Front Camera',
-      type: 'camera',
-      status: 'armed',
-      location: 'Front Door'
-    }
-  ];
+/**
+ * History timestamps arrive as an ISO string (InfluxDB, the current backend)
+ * or a Firestore {_seconds} object (older backends / Firestore fallback).
+ * Returns null for anything unreadable rather than throwing.
+ */
+function readingTimeToIso(stamp: unknown): string | null {
+  if (stamp && typeof stamp === 'object' && '_seconds' in stamp) {
+    const seconds = Number((stamp as { _seconds: unknown })._seconds);
+    return Number.isFinite(seconds) ? new Date(seconds * 1000).toISOString() : null;
+  }
+  if (typeof stamp === 'string' || typeof stamp === 'number') {
+    const date = new Date(stamp);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  return null;
 }
 
 // ============================================================================
@@ -314,8 +155,7 @@ export async function getAlerts(params?: {
     return [];
   } catch (error) {
     console.error('Error fetching alerts:', error);
-    // Return mock data on error for development
-    return generateMockAlerts();
+    return [];
   }
 }
 
@@ -1025,8 +865,10 @@ export async function getDeviceSensors(deviceId: string): Promise<DeviceSensorRe
 
 // Historical sensor reading interface
 export interface HistoricalSensorReading {
-  id: string;
-  timestamp: {
+  /** Firestore rows only; InfluxDB rows have no id. */
+  id?: string;
+  /** ISO string from InfluxDB (current backend) or a Firestore timestamp. */
+  timestamp: string | {
     _seconds: number;
     _nanoseconds: number;
   };
@@ -1363,8 +1205,7 @@ export async function getGasReadingsForDashboard(): Promise<GasReading[]> {
     console.log('Filtered gas sensor devices (ss_*):', sensorDevices);
 
     if (sensorDevices.length === 0) {
-      console.log('No sensor devices found, using mock data');
-      return generateMockGasReadings();
+      return [];
     }
 
     // Fetch gas sensor data from each device
@@ -1395,16 +1236,18 @@ export async function getGasReadingsForDashboard(): Promise<GasReading[]> {
         const historyData = await getSensorReadingsHistory(device.device_id, 24);
 
         // Transform history to SensorReading format for co_ppm
-        const history: SensorReading[] = historyData?.readings?.map(reading => ({
-          timestamp: new Date(reading.timestamp._seconds * 1000).toISOString(),
-          value: reading.co_ppm || 0
-        })) || [];
-
-        // Transform history to SensorReading format for gas_level
-        const gas_level_history: SensorReading[] = historyData?.readings?.map(reading => ({
-          timestamp: new Date(reading.timestamp._seconds * 1000).toISOString(),
-          value: reading.gas_level || 0
-        })) || [];
+        // Timestamps are ISO strings from InfluxDB or {_seconds} from
+        // Firestore; unreadable ones are dropped instead of throwing (a throw
+        // here used to skip the whole sensor).
+        const readings = historyData?.readings ?? [];
+        const history: SensorReading[] = [];
+        const gas_level_history: SensorReading[] = [];
+        for (const reading of readings) {
+          const timestamp = readingTimeToIso(reading.timestamp);
+          if (!timestamp) continue;
+          if (typeof reading.co_ppm === 'number') history.push({ timestamp, value: reading.co_ppm });
+          if (typeof reading.gas_level === 'number') gas_level_history.push({ timestamp, value: reading.gas_level });
+        }
 
         // If no history, use current reading
         if (history.length === 0) {
@@ -1461,17 +1304,11 @@ export async function getGasReadingsForDashboard(): Promise<GasReading[]> {
 
     console.log('Final gas readings:', gasReadings);
 
-    // If no gas sensors found with data, return mock data
-    if (gasReadings.length === 0) {
-      console.log('No gas sensor data found, using mock data');
-      return generateMockGasReadings();
-    }
-
     return gasReadings;
 
   } catch (error) {
     console.error('Error fetching gas readings for dashboard:', error);
-    return generateMockGasReadings();
+    return [];
   }
 }
 
