@@ -518,24 +518,50 @@ export default function DashboardPage() {
                   six devices sat offline unmentioned. Order now: the hub,
                   then doors, then devices, then a genuinely urgent recent
                   alert. */}
-              <h2>
-                <span className={`g-dot g-dot--${home.tone}`} aria-hidden="true" />
-                {home.headline}
-              </h2>
-              <p className="dash-hero__lede">
-                {home.photo && (
-                  <AlertPhotoThumb url={home.photo.url} title={home.photo.title} caption={home.photo.caption} />
-                )}
-                {home.detail}
-              </p>
-              {/* One button. The second was hardcoded "What happened
-                  today" on every state, and it opened the activity card
-                  that is already on screen a few hundred pixels below. */}
-              <div className="g-row g-row--wrap">
-                <button className="g-btn g-btn--primary" onClick={() => openExpandedCard(home.action.card)}>
-                  {home.action.label}
-                </button>
-              </div>
+              {home.photo ? (
+                /* An unknown visitor gets a card of its own: the photo is the
+                   thing to look at, so it leads at a size that can be read,
+                   with the headline and the way in beside it. */
+                <div className="g-tile dash-hero__visitor">
+                  <AlertPhotoThumb
+                    size={112}
+                    url={home.photo.url}
+                    title={home.photo.title}
+                    caption={home.photo.caption}
+                  />
+                  <div className="dash-hero__visitor-copy">
+                    <h2>
+                      <span className={`g-dot g-dot--${home.tone}`} aria-hidden="true" />
+                      {home.headline}
+                    </h2>
+                    <p className="dash-hero__lede">{home.detail}</p>
+                    {/* One button. The second was hardcoded "What happened
+                        today" on every state, and it opened the activity card
+                        that is already on screen a few hundred pixels below. */}
+                    <div className="g-row g-row--wrap">
+                      <button className="g-btn g-btn--primary" onClick={() => openExpandedCard(home.action.card)}>
+                        {home.action.label}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                <h2>
+                  <span className={`g-dot g-dot--${home.tone}`} aria-hidden="true" />
+                  {home.headline}
+                </h2>
+                <p className="dash-hero__lede">{home.detail}</p>
+                {/* One button. The second was hardcoded "What happened
+                    today" on every state, and it opened the activity card
+                    that is already on screen a few hundred pixels below. */}
+                <div className="g-row g-row--wrap">
+                  <button className="g-btn g-btn--primary" onClick={() => openExpandedCard(home.action.card)}>
+                    {home.action.label}
+                  </button>
+                </div>
+                </>
+              )}
             </div>
             {home.aside && (
               <div className="g-tile dash-hero__aside">
