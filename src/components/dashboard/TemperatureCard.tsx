@@ -14,7 +14,7 @@ import type { TemperatureData } from '@/types/dashboard';
 import Sparkline from '@/components/glass/Sparkline';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
 import { labelForId } from '@/utils/deviceNames';
-import { lastSeenLabel, relativeTime } from '@/utils/time';
+import { relativeTime } from '@/utils/time';
 import {
   findHubDevice,
   getAllDevices,
@@ -55,6 +55,18 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
       const hub = findHubDevice(devices);
       const allTemperatureData: TemperatureData[] = [];
 
+      if (hub && !hub.online) {
+        // Kept so the card can say the hub is not reporting, not fall back to a room.
+        allTemperatureData.push({
+          room: 'Hub',
+          current: 0,
+          humidity: 0,
+          online: false,
+          last_seen: hub.last_seen ?? null,
+          history: [],
+        });
+      }
+
       if (hub && hub.online) {
         const hubSensors = await getHubSensors(hub.device_id);
         const hubReadings = await getSensorReadings(hub.device_id, 24);
@@ -78,7 +90,10 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
         }
       }
 
-      const sensorIds = ['ss_001', 'ss_002', 'ss_003'];
+      /* The home card shows the hub alone, so only the expanded view pays for
+         the room sensors — three current readings and three day-long
+         histories, fetched one after another. */
+      const sensorIds = isExpanded ? ['ss_001', 'ss_002', 'ss_003'] : [];
 
       for (const sensorId of sensorIds) {
         const sensorDevice = devices.find(d => d.device_id === sensorId);
@@ -187,8 +202,17 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
           /* Prefer a sensor that is actually reporting. Showing a value
              persisted months ago as though it were current is worse than
              showing nothing — the reader has no way to tell. */
-          const live = temperatureData.filter(d => d.online);
-          const [primary, ...rest] = live.length ? [...live, ...temperatureData.filter(d => !d.online)] : temperatureData;
+          /* The home card is the hub's reading alone; the room sensors are
+             in the expanded view. */
+          const primary = temperatureData.find(d => d.room === 'Hub');
+          if (!primary) {
+            return (
+              <div className="g-empty">
+                <strong>No hub found</strong>
+                <p>The hub measures the home&rsquo;s temperature. Open the card for the room sensors.</p>
+              </div>
+            );
+          }
           const series = (primary.history ?? []).map(h => h.value).filter(Number.isFinite);
           const low = series.length ? Math.min(...series) : primary.current;
           const high = series.length ? Math.max(...series) : primary.current;
@@ -213,21 +237,6 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
                     {primary.room} is not reporting · last seen {relativeTime(primary.last_seen)}
                   </p>
                 </>
-              )}
-
-              {rest.length > 0 && (
-                <div className="g-row g-row--wrap" style={{ gap: 'var(--s-4)', marginTop: 'var(--s-3)' }}>
-                  {rest.map(data => (
-                    <span key={data.room} style={{ fontSize: '12.5px' }}>
-                      <span className="g-dim">{data.room}</span>{' '}
-                      {data.online ? (
-                        <span className="g-num">{data.current.toFixed(1)}&deg;C</span>
-                      ) : (
-                        <span className="g-dim" title={lastSeenLabel(data.last_seen)}>&mdash;</span>
-                      )}
-                    </span>
-                  ))}
-                </div>
               )}
 
               <Sparkline

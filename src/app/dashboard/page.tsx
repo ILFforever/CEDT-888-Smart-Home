@@ -9,20 +9,24 @@ import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import { AlertsCard } from '@/components/dashboard/AlertsCard';
 import { TemperatureCard } from '@/components/dashboard/TemperatureCard';
-import { GasReadingsCard } from '@/components/dashboard/GasReadingsCard';
+import { GasReadingsCard, type HubAirReading } from '@/components/dashboard/GasReadingsCard';
 import { DoorCard } from '@/components/dashboard/DoorCard';
 import { AdminManagementCard } from '@/components/dashboard/AdminManagementCard';
 import { NfcManagementCard } from '@/components/dashboard/NfcManagementCard';
 import { SystemStatusCard } from '@/components/dashboard/SystemStatusCard';
 import { MusicBroadcastCard } from '@/components/dashboard/MusicBroadcastCard';
 import {
+  findHubDevice,
   getAllDevices,
   getAlerts,
   getGasReadingsForDashboard,
-  getLockStatus
+  getHubSensors,
+  getLockStatus,
+  getSensorReadings,
 } from '@/services/devices.service';
 import type { DevicesStatus, GasReading, Alert } from '@/types/dashboard';
-import { getAlertTitle } from '@/utils/alertText';
+import { getAlertTitle, unknownVisitorPhoto } from '@/utils/alertText';
+import { AlertPhotoThumb } from '@/components/dashboard/AlertPhoto';
 import { countUrgent, isUrgent, sortAlertsByPriority } from '@/utils/alertScoring';
 import { deviceLabel, labelForId, roomName } from '@/utils/deviceNames';
 import { greeting, relativeTime } from '@/utils/time';
@@ -49,6 +53,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [devicesStatus, setDevicesStatus] = useState<DevicesStatus | null>(null);
   const [gasReadings, setGasReadings] = useState<GasReading[]>([]);
+  const [hubAir, setHubAir] = useState<HubAirReading | null | undefined>(undefined);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
@@ -70,10 +75,36 @@ export default function DashboardPage() {
     }
   };
 
+  /* PM2.5 comes from the hub, the only board with a particle sensor. The
+     live reading names it `pm25`; the stored history names it `pm2_5`. */
+  const fetchHubAir = async (devices: DevicesStatus | undefined) => {
+    const hub = devices ? findHubDevice(devices.devices) : null;
+    if (!hub) {
+      setHubAir(null);
+      return;
+    }
+    const base = { name: deviceLabel(hub), online: !!hub.online, last_seen: hub.last_seen ?? null };
+    if (!hub.online) {
+      setHubAir({ ...base, pm25: null, pm10: null, aqi: null, history: [] });
+      return;
+    }
+    const [now, readings] = await Promise.all([getHubSensors(hub.device_id), getSensorReadings(hub.device_id, 24)]);
+    const live = (now?.sensors ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const history = (readings?.readings ?? [])
+      .map(r => {
+        const row = r as unknown as Record<string, unknown>;
+        return num(row.pm2_5 ?? row.pm25);
+      })
+      .filter((v): v is number => v !== null);
+    setHubAir({ ...base, pm25: num(live.pm25 ?? live.pm2_5), pm10: num(live.pm10), aqi: num(live.aqi), history });
+  };
+
   const fetchGasReadings = async () => {
     try {
-      const gasData = await getGasReadingsForDashboard();
+      const [gasData, devices] = await Promise.all([getGasReadingsForDashboard(), getAllDevices()]);
       setGasReadings(gasData);
+      await fetchHubAir(devices);
     } catch (error) {
       console.error('Error loading gas readings:', error);
     }
@@ -109,6 +140,8 @@ export default function DashboardPage() {
         getGasReadingsForDashboard()
           .then(setGasReadings)
           .catch(e => console.error('Error loading gas readings:', e)),
+
+        fetchHubAir(devices).catch(e => console.error('Error loading hub air quality:', e)),
 
         fetchAlerts(),
 
@@ -241,7 +274,13 @@ export default function DashboardPage() {
        so looking right is worth doing. Null when a branch genuinely has
        nothing to add; the pane goes single-column rather than render a
        half-empty grid. */
-    aside: { label: string; items: { text: string; sub: string }[]; more: number } | null;
+    aside: {
+      label: string;
+      items: { text: string; sub: string }[];
+      more: number;
+      /** An unknown visitor's doorbell photo, shown in place of the list. */
+      photo?: { url: string; title: string; caption: string };
+    } | null;
   } => {
     const offline = devicesStatus?.summary.offline ?? 0;
     const total = devicesStatus?.summary.total ?? 0;
@@ -342,7 +381,22 @@ export default function DashboardPage() {
            different from one alert at the top of a run of them. Not
            filtered to urgent: with a single urgent alert that list is
            empty, and an empty column is what we are getting rid of. */
-        aside: byPriority.length > 1
+        /* An unknown person at the door is a question only the picture can
+           answer — a courier, a neighbour, someone trying the handle — so
+           show it here rather than one click away. Otherwise, what else came
+           in around it. */
+        aside: unknownVisitorPhoto(topUrgent)
+          ? {
+              label: 'Doorbell photo',
+              items: [],
+              more: 0,
+              photo: {
+                url: unknownVisitorPhoto(topUrgent) as string,
+                title: getAlertTitle(topUrgent),
+                caption: `${relativeTime(topUrgent.timestamp)} · ${labelForId(topUrgent.source)}`,
+              },
+            }
+          : byPriority.length > 1
           ? {
               label: 'Also recent',
               items: byPriority.slice(1, 4).map(a => ({
@@ -484,6 +538,14 @@ export default function DashboardPage() {
             {home.aside && (
               <div className="g-tile dash-hero__aside">
                 <p className="g-label">{home.aside.label}</p>
+                {home.aside.photo && (
+                  <AlertPhotoThumb
+                    wide
+                    url={home.aside.photo.url}
+                    title={home.aside.photo.title}
+                    caption={home.aside.photo.caption}
+                  />
+                )}
                 <ul>
                   {home.aside.items.map((item, i) => (
                     <li key={`${item.text}-${i}`} className="dash-hero__ev">
@@ -602,7 +664,7 @@ export default function DashboardPage() {
               onKeyDown={(event) => handleCardKey(event, 'gas')}
               onClick={() => openExpandedCard('gas')}
             >
-              <GasReadingsCard gasReadings={gasReadings} onRefresh={fetchGasReadings} />
+              <GasReadingsCard gasReadings={gasReadings} hubAir={hubAir} onRefresh={fetchGasReadings} />
             </section>
 
             <section

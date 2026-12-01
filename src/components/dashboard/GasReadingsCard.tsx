@@ -12,9 +12,36 @@ import {
 import { RefreshCw, Wind } from 'lucide-react';
 import type { GasReading } from '@/types/dashboard';
 import { lastSeenLabel, relativeTime } from '@/utils/time';
+import Sparkline from '@/components/glass/Sparkline';
+
+/* The hub's particle sensor (PMS5003). It is the only board in the house
+   that measures PM2.5; the room sensors measure carbon monoxide. */
+export interface HubAirReading {
+  name: string;
+  online: boolean;
+  last_seen: string | null;
+  pm25: number | null;
+  pm10: number | null;
+  aqi: number | null;
+  /** PM2.5 over the past day, oldest first. */
+  history: number[];
+}
+
+/* US EPA AQI bands. Routine bands stay quiet; colour is kept for the bands
+   that call for a decision (CLAUDE.md: semantic colour only for status). */
+function aqiBand(aqi: number): { label: string; chip: string } {
+  if (aqi <= 50) return { label: 'Good', chip: 'g-chip g-chip--ok' };
+  if (aqi <= 100) return { label: 'Moderate', chip: 'g-chip' };
+  if (aqi <= 150) return { label: 'Unhealthy for sensitive groups', chip: 'g-chip g-chip--warn' };
+  if (aqi <= 200) return { label: 'Unhealthy', chip: 'g-chip g-chip--crit' };
+  if (aqi <= 300) return { label: 'Very unhealthy', chip: 'g-chip g-chip--crit' };
+  return { label: 'Hazardous', chip: 'g-chip g-chip--crit' };
+}
 
 interface GasReadingsCardProps {
   gasReadings: GasReading[];
+  /** Hub particle reading for the compact card's headline. Undefined while loading, null when there is no hub. */
+  hubAir?: HubAirReading | null;
   isExpanded?: boolean;
   /* See TemperatureCard: the modal draws the pane and the title, so the
      header here would repeat both — and its refresh icon would sit a few
@@ -34,7 +61,7 @@ const chartMargins = { top: 18, right: 22, left: 6, bottom: 18 };
    last persisted ppm, so it stays "safe" forever after the sensor dies. */
 const isStale = (reading: GasReading) => reading.online === false;
 
-export function GasReadingsCard({ gasReadings, isExpanded = false, hideHeader = false, onRefresh }: GasReadingsCardProps) {
+export function GasReadingsCard({ gasReadings, hubAir, isExpanded = false, hideHeader = false, onRefresh }: GasReadingsCardProps) {
   const [selectedSensor, setSelectedSensor] = useState<string | null>(null);
   const [refetching, setRefetching] = useState(false);
 
@@ -110,6 +137,43 @@ export function GasReadingsCard({ gasReadings, isExpanded = false, hideHeader = 
 
       {!isExpanded ? (
         <div className="g-stack">
+          {hubAir && (
+            <div>
+              {hubAir.online && hubAir.pm25 != null ? (
+                <>
+                  <div className="g-metric-lg g-num">
+                    {hubAir.pm25.toFixed(0)}
+                    <sup>µg/m³</sup>
+                  </div>
+                  <p className="g-sub g-row g-row--wrap" style={{ gap: '6px' }}>
+                    <span>
+                      PM2.5 · {hubAir.name}
+                      {hubAir.pm10 != null && ` · PM10 ${hubAir.pm10.toFixed(0)}`}
+                      {hubAir.aqi != null && ` · AQI ${hubAir.aqi.toFixed(0)}`}
+                    </span>
+                    {hubAir.aqi != null && <span className={aqiBand(hubAir.aqi).chip}>{aqiBand(hubAir.aqi).label}</span>}
+                  </p>
+                  <Sparkline
+                    values={hubAir.history}
+                    label={`PM2.5 over the past day, between ${Math.min(...hubAir.history, hubAir.pm25).toFixed(0)} and ${Math.max(...hubAir.history, hubAir.pm25).toFixed(0)} micrograms per cubic metre`}
+                  />
+                </>
+              ) : (
+                <>
+                  <div className="g-metric-lg g-num g-dim">&mdash;</div>
+                  <p className="g-sub">
+                    PM2.5 · {hubAir.name} is not reporting
+                    {hubAir.last_seen && ` · last seen ${relativeTime(hubAir.last_seen)}`}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* The room sensors have no particle sensor; what they measure is
+              carbon monoxide, so say so instead of leaving a bare "ppm". */}
+          {hubAir && gasReadings.length > 0 && <p className="g-label" style={{ margin: 'var(--s-2) 0 0' }}>Carbon monoxide</p>}
+
           {gasReadings.length > 0 ? (
             gasReadings.map(reading => {
               /* An offline sensor gets no number at all. Its last persisted
@@ -141,12 +205,12 @@ export function GasReadingsCard({ gasReadings, isExpanded = false, hideHeader = 
                 </div>
               );
             })
-          ) : (
+          ) : !hubAir ? (
             <div className="g-empty">
               <strong>No air readings</strong>
               <p>No gas sensors have reported yet.</p>
             </div>
-          )}
+          ) : null}
         </div>
       ) : (
         <div className="g-stack">

@@ -29,7 +29,8 @@ import type { Alert } from '@/types/dashboard';
 import { alertLevelToType } from '@/types/dashboard';
 import { markAlertAsRead, markMultipleAlertsAsRead } from '@/services/devices.service';
 import { URGENT_SCORE, getAlertPriorityCategory, sortAlertsByPriority, type ScoredAlert } from '@/utils/alertScoring';
-import { alertTags, getAlertTitle } from '@/utils/alertText';
+import { alertTags, getAlertTitle, unknownVisitorPhoto } from '@/utils/alertText';
+import { AlertPhotoThumb } from './AlertPhoto';
 import { labelForId } from '@/utils/deviceNames';
 import { relativeTime } from '@/utils/time';
 
@@ -319,6 +320,7 @@ export function AlertsCard({ alerts, isExpanded = false, hideHeader = false, onR
     const showPriority = isExpanded && (category === 'critical' || category === 'high');
     const detail = detailMessage(alert);
     const urgentRow = isUrgentRow(alert);
+    const photo = unknownVisitorPhoto(alert);
 
     return (
       <div key={alert.id} className={`g-list__row${!read && isExpanded ? ' g-list__row--act' : ''}`}>
@@ -333,6 +335,13 @@ export function AlertsCard({ alerts, isExpanded = false, hideHeader = false, onR
           )}
         </p>
         <div className="g-row">
+          {photo && (
+            <AlertPhotoThumb
+              url={photo}
+              title={getAlertTitle(alert)}
+              caption={`${relativeTime(group.latest)} · ${labelForId(alert.source)}`}
+            />
+          )}
           {/* "warn" in red would contradict itself; an urgent row says so. */}
           {!isExpanded && (urgentRow
             ? <span className="g-chip g-chip--crit">urgent</span>

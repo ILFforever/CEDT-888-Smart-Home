@@ -1055,22 +1055,7 @@ export default function DoorbellControlPage() {
   return (
     <ProtectedRoute>
       <div className="g-page">
-        {/* The door camera currently sends BGR-labelled image data. Swap
-            red and blue after decode so the live feed and saved captures
-            render as sRGB without affecting images elsewhere in the app. */}
-        <svg className="doorbell-color-filter" aria-hidden="true" width="0" height="0">
-          <defs>
-            <filter id="doorbell-swap-red-blue" colorInterpolationFilters="sRGB">
-              <feColorMatrix
-                type="matrix"
-                values="0 0 1 0 0
-                        0 1 0 0 0
-                        1 0 0 0 0
-                        0 0 0 1 0"
-              />
-            </filter>
-          </defs>
-        </svg>
+        {/* Red/blue colour correction: see DoorbellColorFilter, rendered from the root layout. */}
 
         <GlassBar />
 
