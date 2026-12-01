@@ -21,6 +21,7 @@
 #include "face_detection_sender.h"
 #include "network_manager.h"
 #include "settings_menu.h"
+#include "debug_stats.h"
 #include "app_config.h"
 #include <TJpg_Decoder.h>
 #include <cstring>
@@ -209,6 +210,7 @@ Task taskSendServerHeartbeat(60000, TASK_FOREVER, &sendServerHeartbeatTask);  //
 Task taskProcessDoorbellMQTT(100, TASK_FOREVER, &processDoorbellMQTT);        // Process MQTT connection every 100ms
 Task taskReportHeap(10000, TASK_FOREVER, &reportHeapTask);                    // Report heap/stack/SPI stats every 10s
 Task taskSettingsMenu(50, TASK_FOREVER, &settingsMenuTick);                   // Redraw settings page / inactivity timeout
+Task taskDebugPerf(1000, TASK_FOREVER, &debugPerfPollTask);                   // Debug mode: poll camera FPS every 1s
 
 void setup()
 {
@@ -432,6 +434,7 @@ void setup()
   myscheduler.addTask(taskProcessDoorbellMQTT);
   myscheduler.addTask(taskReportHeap);
   myscheduler.addTask(taskSettingsMenu);
+  myscheduler.addTask(taskDebugPerf);
   taskCheckUART.enable();
   taskCheckUART2.enable();
   taskSendPing.enable();
@@ -451,6 +454,7 @@ void setup()
   taskProcessDoorbellMQTT.enable();
   taskReportHeap.enable();
   taskSettingsMenu.enable();
+  taskDebugPerf.enable();
 
   last_pong_time = millis();
   last_amp_pong_time = millis();
@@ -731,6 +735,13 @@ void ProcessFrame()
     // Only clear on decode failure to prevent artifacts
     tft.fillRect(VIDEO_X, VIDEO_Y, VIDEO_W, VIDEO_H, TFT_BLACK);
   }
+  else
+  {
+    debugNoteFrameDisplayed();
+  }
+
+  // Debug mode: FPS/accuracy strip over the bottom of the frame (no-op when off)
+  drawDebugStrip();
 
   // Video content is now on screen - the clock screen must clear before it
   // redraws, or the last frame shows through around its text.
@@ -891,6 +902,9 @@ void drawUIOverlay()
       }
 
       tft.setTextPadding(0);
+
+      // Debug mode: keep the accuracy figures visible between attempts too
+      drawDebugStrip();
     }
   }
 
@@ -1835,6 +1849,7 @@ void checkTimers()
   if (face_recognition_active && (millis() - face_recognition_start_time > FACE_RECOGNITION_TIMEOUT))
   {
     Serial.println("[TIMEOUT] Face recognition timeout - no face detected in 10 seconds");
+    debugRecordTimeout();
     updateStatusMsg("Recognition timeout", true, "Standing By");
     sendUARTCommand("camera_control", "camera_stop");
     face_recognition_active = false;

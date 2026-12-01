@@ -4,6 +4,7 @@
 #include "heartbeat.h"
 #include "SPIMaster.h"
 #include "logger.h"
+#include "debug_stats.h"
 
 // External references
 extern SPIMaster spiMaster;
@@ -234,6 +235,17 @@ void handleUARTResponse(String line)
     return;
   }
 
+  // Camera performance snapshot (reply to get_perf, polled by debug mode)
+  if (doc.containsKey("event") && doc["event"] == "perf")
+  {
+    JsonObject data = doc["data"];
+    debugSetCameraPerf((data["running"] | 0) != 0,
+                       data["send_fps"] | 0.0f,
+                       data["detect_fps"] | 0.0f,
+                       data["encode_ms"] | 0u);
+    return;
+  }
+
   // Handle detection event (face_detected with metadata)
   if (doc.containsKey("event") && doc["event"] == "face_detected")
   {
@@ -285,6 +297,12 @@ void handleUARTResponse(String line)
 
       Serial.printf("Face Recognized: ID=%d, Name=%s, Confidence=%.2f\n",
                     id, name, confidence);
+
+      // Debug mode: score this attempt against the operator's label. Latency
+      // is only known for doorbell-button attempts, which start the timer.
+      const unsigned long latencyMs =
+          face_recognition_active ? millis() - face_recognition_start_time : 0;
+      debugRecordResult(id, confidence, latencyMs);
 
       // Clear face recognition timeout (face was recognized)
       face_recognition_active = false;
@@ -437,6 +455,9 @@ void handleUARTResponse(String line)
       {
         Serial.printf("✅ Face List:\n%s\n", msg);
 
+        // Lists the debug screen asked for only feed its label picker
+        const bool forDebug = debugTakeFaceListRequest();
+
         // Parse the face list JSON array and send to backend
         // Use DynamicJsonDocument to avoid stack overflow with nested StaticJsonDocuments
         DynamicJsonDocument* facesDoc = new DynamicJsonDocument(2048);
@@ -453,10 +474,16 @@ void handleUARTResponse(String line)
           JsonArray faces = facesDoc->as<JsonArray>();
           int count = faces.size();
 
-          Serial.printf("Parsed %d faces, sending to backend...\n", count);
+          // Any fresh list keeps the debug label names current
+          debugSetFaceList(faces);
 
-          // Send face_list result to backend
-          sendFaceDatabaseResult("face_list", count, faces, nullptr, nullptr);
+          if (!forDebug)
+          {
+            Serial.printf("Parsed %d faces, sending to backend...\n", count);
+
+            // Send face_list result to backend
+            sendFaceDatabaseResult("face_list", count, faces, nullptr, nullptr);
+          }
         }
         else
         {

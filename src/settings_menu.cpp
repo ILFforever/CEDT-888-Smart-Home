@@ -6,6 +6,7 @@
 #include <esp_system.h>
 
 #include "app_config.h"
+#include "debug_stats.h"
 #include "doorbell_mqtt.h"
 #include "lcd_helper.h"
 #include "logger.h"
@@ -94,6 +95,7 @@ extern int amp_status;
 #define SM_ACC_NEUTRAL SM_RB(0x8410) // grey, for Back / Exit
 #define SM_ACC_OK SM_RB(TFT_GREEN)
 #define SM_ACC_WARN SM_RB(0xFD20) // amber
+#define SM_ACC_DEBUG SM_RB(TFT_MAGENTA)
 // Sentinel, not a real colour: resolved from live module health at draw time,
 // so it is deliberately NOT passed through SM_RB - it is only ever compared.
 #define SM_ACC_LIVE 0x0001
@@ -112,7 +114,8 @@ enum Screen : uint8_t
   SCR_MAIN,
   SCR_INFO,
   SCR_MODULES,
-  SCR_SYSTEM
+  SCR_SYSTEM,
+  SCR_DEBUG
 };
 
 enum Action : uint8_t
@@ -129,7 +132,11 @@ enum Action : uint8_t
   ACT_REBOOT_DEVICE,
   ACT_WIFI_RECONNECT,
   ACT_WEATHER_REFRESH,
-  ACT_MQTT_RECONNECT
+  ACT_MQTT_RECONNECT,
+  ACT_GOTO_DEBUG,
+  ACT_DEBUG_TOGGLE,
+  ACT_DEBUG_EXPECT,
+  ACT_DEBUG_RESET
 };
 
 struct MenuItem
@@ -144,6 +151,7 @@ static const MenuItem MAIN_ITEMS[] = {
     {"Device Info", ACT_GOTO_INFO, false, SM_ACC_INFO},
     {"Module Status", ACT_GOTO_MODULES, false, SM_ACC_LIVE},
     {"System", ACT_GOTO_SYSTEM, false, SM_ACC_SYSTEM},
+    {"Debug", ACT_GOTO_DEBUG, false, SM_ACC_DEBUG},
     {"Exit", ACT_EXIT, false, SM_ACC_NEUTRAL},
 };
 
@@ -172,6 +180,17 @@ static const MenuItem SYSTEM_ITEMS[] = {
     {"Exit", ACT_EXIT, false, SM_ACC_NEUTRAL},
 };
 
+// The Overlay and Expect labels are placeholders: drawItem() fills in the live
+// value (see itemLabel()). Expect cycles Not set -> Stranger -> each enrolled
+// face, and sets the ground truth the accuracy figures are scored against.
+static const MenuItem DEBUG_ITEMS[] = {
+    {"Overlay", ACT_DEBUG_TOGGLE, false, SM_ACC_DEBUG},
+    {"Expect", ACT_DEBUG_EXPECT, false, SM_ACC_DEBUG},
+    {"Reset Stats", ACT_DEBUG_RESET, true, SM_ACC_DANGER},
+    {"Back", ACT_BACK, false, SM_ACC_NEUTRAL},
+    {"Exit", ACT_EXIT, false, SM_ACC_NEUTRAL},
+};
+
 struct ScreenDef
 {
   const char *title;
@@ -188,6 +207,7 @@ static const ScreenDef SCREENS[] = {
     {"DEVICE INFO", INFO_ITEMS, sizeof(INFO_ITEMS) / sizeof(INFO_ITEMS[0]), 8, false},
     {"MODULE STATUS", MODULE_ITEMS, sizeof(MODULE_ITEMS) / sizeof(MODULE_ITEMS[0]), 2, false},
     {"SYSTEM", SYSTEM_ITEMS, sizeof(SYSTEM_ITEMS) / sizeof(SYSTEM_ITEMS[0]), 0, false},
+    {"DEBUG", DEBUG_ITEMS, sizeof(DEBUG_ITEMS) / sizeof(DEBUG_ITEMS[0]), 5, false},
 };
 
 // ---------------------------------------------------------------------------
@@ -255,8 +275,9 @@ static int infoTop()
 static int listTop()
 {
   const ScreenDef &s = SCREENS[screen];
-  // Deepest screen is Device Info: 46 + 8*17 + 4 = 186, two rows ending at 232,
-  // well clear of the toast line at 256.
+  // Device Info: 46 + 8*17 + 4 = 186, two rows ending at 232. Debug is the
+  // tightest fit: 46 + 5*17 + 4 = 135, five rows whose last fill ends at 253,
+  // just above the toast line at 256 - no room for another row or info line.
   if (s.infoLines == 0)
     return contentTop() + 6;
   return infoTop() + s.infoLines * SM_INFO_LINE_H + SM_LIST_GAP;
@@ -389,6 +410,41 @@ static uint8_t buildInfoLines()
     return 2;
   }
 
+  if (screen == SCR_DEBUG)
+  {
+    const DebugStats &st = getDebugStats();
+    const uint16_t attempts = debugLabeledAttempts();
+
+    // Camera figures only arrive while debug mode is on and the camera runs
+    infoLines[0].label = "FPS l/c";
+    snprintf(infoLines[0].value, sizeof(infoLines[0].value), "%.1f / %.1f",
+             getDisplayFps(), getCameraSendFps());
+
+    infoLines[1].label = "Detect";
+    snprintf(infoLines[1].value, sizeof(infoLines[1].value), "%.1f fps, enc %lums",
+             getCameraDetectFps(), (unsigned long)getCameraEncodeMs());
+
+    infoLines[2].label = "Accuracy";
+    if (attempts > 0)
+      snprintf(infoLines[2].value, sizeof(infoLines[2].value), "%u/%u  %.1f%%",
+               debugCorrect(), attempts, debugCorrect() * 100.0f / attempts);
+    else
+      snprintf(infoLines[2].value, sizeof(infoLines[2].value), "-");
+
+    // FR false reject, WP wrong person, FA false accept, TO timeout
+    infoLines[3].label = "Fails";
+    snprintf(infoLines[3].value, sizeof(infoLines[3].value), "FR%u WP%u FA%u TO%u",
+             st.falseReject, st.wrongPerson, st.falseAccept, st.timeouts);
+
+    infoLines[4].label = "Latency";
+    if (st.latencyCount > 0)
+      snprintf(infoLines[4].value, sizeof(infoLines[4].value), "%lu ms avg",
+               (unsigned long)(st.latencySumMs / st.latencyCount));
+    else
+      snprintf(infoLines[4].value, sizeof(infoLines[4].value), "-");
+    return 5;
+  }
+
   return 0;
 }
 
@@ -480,6 +536,22 @@ static void drawInfoValues()
   tft.setTextDatum(TL_DATUM);
 }
 
+// Row text. Most rows are fixed; the debug toggles show their current value.
+static const char *itemLabel(const MenuItem &item, char *buf, size_t len)
+{
+  switch (item.action)
+  {
+  case ACT_DEBUG_TOGGLE:
+    snprintf(buf, len, "Overlay: %s", isDebugMode() ? "ON" : "OFF");
+    return buf;
+  case ACT_DEBUG_EXPECT:
+    snprintf(buf, len, "Expect: %s", getDebugExpectedLabel());
+    return buf;
+  default:
+    return item.label;
+  }
+}
+
 static void drawItem(uint8_t index)
 {
   const ScreenDef &s = SCREENS[screen];
@@ -518,15 +590,18 @@ static void drawItem(uint8_t index)
   if (selected)
     tft.drawString(">", 12, y + SM_ROW_TEXT_DY);
 
+  char labelBuf[32];
+  const char *label = itemLabel(s.items[index], labelBuf, sizeof(labelBuf));
+
   if (awaitingConfirm)
   {
     char buf[40];
-    snprintf(buf, sizeof(buf), "%s? press again", s.items[index].label);
+    snprintf(buf, sizeof(buf), "%s? press again", label);
     tft.drawString(buf, 26, y + SM_ROW_TEXT_DY);
   }
   else
   {
-    tft.drawString(s.items[index].label, 26, y + SM_ROW_TEXT_DY);
+    tft.drawString(label, 26, y + SM_ROW_TEXT_DY);
   }
 }
 
@@ -607,8 +682,30 @@ static void runAction(uint8_t action)
     gotoScreen(SCR_SYSTEM);
     break;
 
+  case ACT_GOTO_DEBUG:
+    // Refresh the names Expect cycles through; the reply lands asynchronously
+    debugRequestFaceList();
+    gotoScreen(SCR_DEBUG);
+    break;
+
   case ACT_BACK:
     gotoScreen(SCR_MAIN);
+    break;
+
+  case ACT_DEBUG_TOGGLE:
+    setDebugMode(!isDebugMode());
+    showToast(isDebugMode() ? "Debug overlay on" : "Debug overlay off");
+    break;
+
+  case ACT_DEBUG_EXPECT:
+    debugCycleExpected();
+    if (debugFaceCount() == 0)
+      showToast("No faces loaded from camera");
+    break;
+
+  case ACT_DEBUG_RESET:
+    debugResetStats();
+    showToast("Stats reset");
     break;
 
   case ACT_EXIT:
