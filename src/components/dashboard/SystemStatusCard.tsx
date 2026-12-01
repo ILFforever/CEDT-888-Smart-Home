@@ -69,9 +69,10 @@ function dotClass(device: Device) {
   return 'g-dot g-dot--ok';
 }
 
-/** Doorbell and hub run from the wall; they have no battery to report. */
+/** Doorbell, hub and door lock run from the wall; they have no battery to report. */
 function isMainsPowered(device: Device) {
-  return device.type === 'doorbell' || device.type === 'hub' || device.type === 'main_lcd';
+  return device.type === 'doorbell' || device.type === 'hub' || device.type === 'main_lcd'
+    || device.type === 'actuator' || device.device_id?.startsWith('dl_');
 }
 
 function getBatteryPercent(device: Device): number | undefined {
