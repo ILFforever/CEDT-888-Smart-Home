@@ -34,11 +34,6 @@ jobs:
             set -e
             APP_DIR="${{ secrets.ORACLE_APP_DIR }}"
             APP_DIR="${APP_DIR:-$HOME/app}"
-            # TEMP DEBUG: remove once the deploy works
-            echo "DEBUG user=$(whoami) host=$(hostname) home=$HOME pwd=$(pwd) len=${#APP_DIR}"
-            printf '%s' "$APP_DIR" | od -c | head -5
-            ls -ld "$APP_DIR" /home/*/smarthome-backend 2>&1 || true
-            ls -la "$HOME" 2>&1 | head -20 || true
             cd "$APP_DIR"
             git fetch origin Backend
             git checkout Backend
