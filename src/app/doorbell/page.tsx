@@ -38,6 +38,7 @@ import { notify, confirmDialog } from '@/components/glass/GlassRuntime';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import StationPresetPicker, { DEFAULT_STATION_URL } from '@/components/glass/StationPresetPicker';
+import GlassSelect from "@/components/glass/GlassSelect";
 import { PageSkeleton } from '@/components/glass/Skeleton';
 import { DoorbellAvStream } from "@/services/doorbell-stream.service";
 
@@ -132,7 +133,8 @@ export default function DoorbellControlPage() {
 
   // Rename face modal
   const [showRenameFaceModal, setShowRenameFaceModal] = useState(false);
-  const [renameFaceId, setRenameFaceId] = useState<number>(1);
+  // Kept as text so the field can be empty while typing; parsed on submit.
+  const [renameFaceId, setRenameFaceId] = useState<string>("");
   const [renameNewName, setRenameNewName] = useState("");
 
   // Delete last face confirmation
@@ -778,24 +780,26 @@ export default function DoorbellControlPage() {
       return;
     }
 
-    if (renameFaceId < 1) {
-      void notify("Please enter a valid face ID (1 or greater).");
+    const faceId = Number.parseInt(renameFaceId, 10);
+    if (!Number.isInteger(faceId) || faceId < 1) {
+      void notify("Choose who to rename.");
       return;
     }
+    const currentName = faceDatabaseInfo?.faces?.find((face) => face.id === faceId)?.name;
 
     setCommandLoading("rename_face");
     try {
-      const response = await renameFace(deviceId, renameFaceId, renameNewName.trim());
+      const response = await renameFace(deviceId, faceId, renameNewName.trim());
 
       if (response.status === "ok") {
         console.log(`✓ Rename face command queued:`, response);
         void notify(
-          `Face ID ${renameFaceId} will be renamed to "${renameNewName.trim()}"\n\n${response.message || ""}`
+          `${currentName ? `"${currentName}"` : `Face ID ${faceId}`} will be renamed to "${renameNewName.trim()}".`
         );
 
         // Reset form and close modal
         setRenameNewName("");
-        setRenameFaceId(1);
+        setRenameFaceId("");
         setShowRenameFaceModal(false);
 
         // Refresh face database info
@@ -1030,7 +1034,7 @@ export default function DoorbellControlPage() {
     if (commandLoading !== "rename_face") {
       setShowRenameFaceModal(false);
       setRenameNewName("");
-      setRenameFaceId(1);
+      setRenameFaceId("");
     }
   };
   const formatVisitorTime = (visitor: Visitor) => {
@@ -1192,7 +1196,7 @@ export default function DoorbellControlPage() {
                 <button className="g-btn g-btn--ghost" type="button" onClick={handleFaceRecognitionToggle}>{faceRecognition ? "Set idle" : "Trigger recognition"}</button>
                 <button className="g-btn g-btn--ghost" type="button" onClick={handleSyncDatabase} disabled={commandLoading === "sync_database"}><Database size={16} aria-hidden="true" />{commandLoading === "sync_database" ? "Syncing" : "Sync now"}</button>
                 {user?.role === "admin" && <button className="g-btn g-btn--primary" type="button" onClick={handleAddFace} disabled={commandLoading === "add_face"}><UserPlus size={16} aria-hidden="true" />Add a person</button>}
-                {user?.role === "admin" && <button className="g-btn g-btn--ghost" type="button" onClick={() => setShowRenameFaceModal(true)} disabled={commandLoading === "rename_face"}>Rename</button>}
+                {user?.role === "admin" && <button className="g-btn g-btn--ghost" type="button" onClick={() => { setRenameFaceId(faceDatabaseInfo?.faces?.[0] ? String(faceDatabaseInfo.faces[0].id) : ""); setShowRenameFaceModal(true); }} disabled={commandLoading === "rename_face"}>Rename</button>}
                 {user?.role === "admin" && <button className="g-btn g-btn--danger" type="button" onClick={() => setShowDeleteLastConfirm(true)} disabled={commandLoading === "delete_last_face"}>Remove last</button>}
               </div>
               <p className="g-sub" style={{ fontSize: "12px" }}>Adding and removing people is admin-only.</p>
@@ -1399,7 +1403,40 @@ export default function DoorbellControlPage() {
             <div className="g-pane g-modal__card" onClick={(e) => e.stopPropagation()}>
               <div className="g-modal__head"><div><h2 id="m-rename-h">Rename a person</h2><p>Changes the name on their stored face, not the face itself.</p></div><button className="g-icon-btn" type="button" onClick={closeRenameFaceModal} aria-label="Close"><X size={15} strokeWidth={2} aria-hidden="true" /></button></div>
               <div className="g-stack">
-                <div className="g-field"><label htmlFor="rename-face-id">Face ID</label><input id="rename-face-id" type="number" min="1" value={renameFaceId} onChange={(e) => setRenameFaceId(parseInt(e.target.value) || 1)} disabled={commandLoading === "rename_face"} /></div>
+                {faceDatabaseInfo?.faces?.length ? (
+                  /* Pick the person, not a number to remember. */
+                  <div className="g-field">
+                    <label htmlFor="rename-face-id">Person</label>
+                    <GlassSelect
+                      id="rename-face-id"
+                      value={renameFaceId}
+                      onChange={setRenameFaceId}
+                      disabled={commandLoading === "rename_face"}
+                      placeholder="Choose who to rename"
+                      options={faceDatabaseInfo.faces.map((face) => ({
+                        value: String(face.id),
+                        label: face.name || `Face ${face.id}`,
+                        hint: `Face ID ${face.id}`,
+                      }))}
+                    />
+                  </div>
+                ) : (
+                  /* Face list not loaded: a plain id field that can be cleared
+                     (it used to snap back to 1, so nothing else could be typed). */
+                  <div className="g-field">
+                    <label htmlFor="rename-face-id">Face ID</label>
+                    <input
+                      id="rename-face-id"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      placeholder="e.g. 2"
+                      value={renameFaceId}
+                      onChange={(e) => setRenameFaceId(e.target.value.replace(/\D/g, ""))}
+                      disabled={commandLoading === "rename_face"}
+                    />
+                  </div>
+                )}
                 <div className="g-field"><label htmlFor="rename-face-name">New name</label><input id="rename-face-name" type="text" value={renameNewName} onChange={(e) => setRenameNewName(e.target.value)} placeholder="Natthapat" disabled={commandLoading === "rename_face"} /></div>
               </div>
               <div className="g-modal__foot"><button className="g-btn g-btn--ghost" type="button" onClick={closeRenameFaceModal} disabled={commandLoading === "rename_face"}>Cancel</button><button className="g-btn g-btn--primary" type="button" onClick={handleRenameFaceSubmit} disabled={commandLoading === "rename_face"}>{commandLoading === "rename_face" ? "Renaming" : "Rename"}</button></div>
