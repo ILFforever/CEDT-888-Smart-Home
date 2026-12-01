@@ -1086,6 +1086,20 @@ select {
   padding: 5px 11px; border-radius: var(--r-chip);
 }
 .g-media__empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: var(--s-7); text-align: center; }
+/* Laid over a frame that has stopped updating. The media well is dark in
+   both themes, so this uses the same white-on-dark as .g-media__badge. */
+.g-media__overlay {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  padding: var(--s-6); text-align: center; pointer-events: none;
+  color: #fff; font-size: 14px; font-weight: 500;
+}
+.g-media__overlay p { margin: 0; }
+/* The headline of a media message: the well's default text is a 42% white
+   meant for hints, which left the headline quieter than its own hint. */
+.g-media__title { color: rgba(255,255,255,.9); font-weight: 600; }
+.g-media__overlay span { color: rgba(255,255,255,.72); font-size: 12.5px; font-weight: 400; }
+/* Keeps the colour-correction filter the live image already carries. */
+.doorbell-color-corrected.doorbell-frame--stale { opacity: .35; filter: url(#doorbell-swap-red-blue) grayscale(.7); transition: opacity .3s var(--ease); }
 
 .g-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--s-4); }
 .g-avatar { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }

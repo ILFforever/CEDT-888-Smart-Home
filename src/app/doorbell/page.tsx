@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
   Camera,
+  CameraOff,
   Mic,
   Volume2,
   RotateCw,
@@ -161,6 +162,22 @@ export default function DoorbellControlPage() {
   const [videoFrameUrl, setVideoFrameUrl] = useState<string | null>(null);
   const avStreamRef = useRef<DoorbellAvStream | null>(null);
 
+  /* A stopped camera used to look like a frozen one. The WebSocket stays open
+     when the doorbell stops its camera — frames simply stop — so the last
+     picture stayed up under a green LIVE badge. Two signals now catch it:
+     the frames themselves (at 5 FPS, a few seconds of silence is not
+     buffering), and the doorbell's own camera_active report. */
+  const lastFrameAtRef = useRef<number | null>(null);
+  const [frameAgeMs, setFrameAgeMs] = useState<number | null>(null);
+  /* When the doorbell reported its camera off while this page showed it on. */
+  const [cameraStoppedAt, setCameraStoppedAt] = useState<number | null>(null);
+  /* Last Start/Stop press. A camera_active report older than this predates
+     the press and must not undo it (the doorbell takes a few seconds to
+     confirm a camera_start). */
+  const lastToggleAtRef = useRef(0);
+  const cameraActiveRef = useRef(cameraActive);
+  useEffect(() => { cameraActiveRef.current = cameraActive; }, [cameraActive]);
+
   // Load saved device_id from localStorage on mount
   useEffect(() => {
     const saved = localStorage.getItem("doorbell_device_id");
@@ -182,12 +199,16 @@ export default function DoorbellControlPage() {
     }
 
     let currentFrameUrl: string | null = null;
+    lastFrameAtRef.current = null;
+    setFrameAgeMs(null);
     const stream = new DoorbellAvStream({
       apiUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000",
       deviceId: streamDeviceId,
       onVideoFrame: (jpeg) => {
         if (currentFrameUrl) URL.revokeObjectURL(currentFrameUrl);
         currentFrameUrl = URL.createObjectURL(jpeg);
+        lastFrameAtRef.current = Date.now();
+        setFrameAgeMs(0);
         setVideoFrameUrl(currentFrameUrl);
         setStreamError(null);
       },
@@ -207,6 +228,19 @@ export default function DoorbellControlPage() {
       setVideoFrameUrl(null);
     };
   }, [cameraActive, micActive, streamDeviceId]);
+
+  /* How long since the last frame, re-read every second while the camera is on. */
+  useEffect(() => {
+    if (!cameraActive) {
+      setFrameAgeMs(null);
+      return;
+    }
+    const tick = setInterval(() => {
+      const last = lastFrameAtRef.current;
+      setFrameAgeMs(last == null ? null : Date.now() - last);
+    }, 1000);
+    return () => clearInterval(tick);
+  }, [cameraActive]);
 
   useEffect(() => {
     avStreamRef.current?.setAudioContext(audioContext);
@@ -268,16 +302,21 @@ export default function DoorbellControlPage() {
               if (statusResponse.ok) {
                 const statusData = await statusResponse.json();
                 console.log("Doorbell status fetched:", statusData); // Debug log
-                if (statusData.status === "ok" && statusData.data) {
-                  // Update local state with backend values
-                  setCameraActive(statusData.data.camera_active || false);
-                  setMicActive(statusData.data.mic_active || false);
-                  console.log(
-                    "Camera active:",
-                    statusData.data.camera_active,
-                    "Mic active:",
-                    statusData.data.mic_active
-                  ); // Debug log
+                /* The endpoint returns camera_active at the top level, not
+                   under `data`. Reading statusData.data meant this branch
+                   never ran, so the page never heard that the doorbell had
+                   turned its camera off and kept showing the last frame. */
+                const state = statusData.data ?? statusData;
+                const reportedAt =
+                  typeof state?.last_updated?._seconds === "number"
+                    ? state.last_updated._seconds * 1000
+                    : null;
+                if (statusData.status === "ok" && reportedAt != null && reportedAt > lastToggleAtRef.current) {
+                  const cameraOn = !!state.camera_active;
+                  if (cameraActiveRef.current && !cameraOn) setCameraStoppedAt(reportedAt);
+                  if (cameraOn) setCameraStoppedAt(null);
+                  setCameraActive(cameraOn);
+                  setMicActive(!!state.mic_active);
                 }
               }
             } catch (statusError) {
@@ -411,6 +450,8 @@ export default function DoorbellControlPage() {
 
     setCommandLoading("camera");
     setStreamError(null);
+    lastToggleAtRef.current = Date.now();
+    setCameraStoppedAt(null);
 
     try {
       if (cameraActive) {
@@ -961,6 +1002,15 @@ export default function DoorbellControlPage() {
   const statusClass = getStatusClass();
   const statusTone = statusClass === "status-online" ? "" : statusClass === "status-warning" ? " is-warn" : " is-off";
   const effectiveDeviceId = getEffectiveDeviceId();
+
+  /* At 5 FPS, 4 s without a frame is a stall, not jitter: dim the picture and
+     say so. After 10 s drop the frozen frame altogether. */
+  const FRAME_STALE_MS = 4000;
+  const FRAME_STOPPED_MS = 10000;
+  const frameStale = cameraActive && !!videoFrameUrl && frameAgeMs != null && frameAgeMs >= FRAME_STALE_MS;
+  const frameStopped = cameraActive && !!videoFrameUrl && frameAgeMs != null && frameAgeMs >= FRAME_STOPPED_MS;
+  const clockTime = (ms: number) =>
+    new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   const knownVisitors = latestVisitors.filter((visitor) => visitor.recognized).length;
   const visitorCount = latestVisitors.length;
   const dbHealthOk = faceDatabaseInfo?.db_status === "valid";
@@ -1049,20 +1099,55 @@ export default function DoorbellControlPage() {
 
               <div className="g-media" style={{ minHeight: 320 }}>
                 {(cameraActive || streamConnecting) && (
-                  <span className="g-media__badge"><span className="g-dot g-dot--ok" /> {streamConnecting ? "CONNECTING" : "LIVE"}</span>
+                  <span className="g-media__badge">
+                    <span className={`g-dot ${frameStale ? "g-dot--warn" : "g-dot--ok"}`} />{" "}
+                    {streamConnecting ? "CONNECTING" : frameStale ? "NO SIGNAL" : "LIVE"}
+                  </span>
                 )}
                 {streamConnecting ? (
                   <div className="g-media__empty">
                     <Camera size={40} aria-hidden="true" />
                     <p style={{ margin: 0 }}>Connecting to camera stream<br /><span className="g-dim">Waiting for the ESP32 stream.</span></p>
                   </div>
-                ) : effectiveDeviceId && cameraActive && videoFrameUrl ? (
-                  <img
-                    className="doorbell-color-corrected"
-                    src={videoFrameUrl}
-                    alt="Live camera feed"
-                    style={{ width: "100%", height: "100%", minHeight: 320, objectFit: "contain", display: "block" }}
-                  />
+                ) : effectiveDeviceId && cameraActive && videoFrameUrl && !frameStopped ? (
+                  <>
+                    <img
+                      className={`doorbell-color-corrected${frameStale ? " doorbell-frame--stale" : ""}`}
+                      src={videoFrameUrl}
+                      alt={frameStale ? "Last camera picture (not live)" : "Live camera feed"}
+                      style={{ width: "100%", height: "100%", minHeight: 320, objectFit: "contain", display: "block" }}
+                    />
+                    {frameStale && (
+                      <div className="g-media__overlay" role="status">
+                        <p>
+                          Waiting for the camera…
+                          <br />
+                          <span>Last picture {Math.round((frameAgeMs ?? 0) / 1000)} s ago</span>
+                        </p>
+                      </div>
+                    )}
+                  </>
+                ) : frameStopped ? (
+                  <div className="g-media__empty" role="status">
+                    <CameraOff size={40} aria-hidden="true" />
+                    <p style={{ margin: 0 }}>
+                      <span className="g-media__title">The camera stopped sending pictures</span>
+                      <br />
+                      <span className="g-dim">
+                        Last picture at {lastFrameAtRef.current ? clockTime(lastFrameAtRef.current) : "an unknown time"}. It will
+                        show here again if the camera restarts. If not, stop and start the stream, or check the doorbell.
+                      </span>
+                    </p>
+                  </div>
+                ) : !cameraActive && cameraStoppedAt ? (
+                  <div className="g-media__empty" role="status">
+                    <CameraOff size={40} aria-hidden="true" />
+                    <p style={{ margin: 0 }}>
+                      <span className="g-media__title">The doorbell turned its camera off</span>
+                      <br />
+                      <span className="g-dim">At {clockTime(cameraStoppedAt)}. Start the stream to watch again.</span>
+                    </p>
+                  </div>
                 ) : (
                   <div className="g-media__empty">
                     <Camera size={40} aria-hidden="true" />
