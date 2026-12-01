@@ -4,6 +4,9 @@ const TYPE_AUDIO_IMA_ADPCM = 0x03;
 const ADPCM_HEADER_SIZE = 13;
 const AUDIO_START_BUFFER_SECONDS = 0.18;
 const AUDIO_MAX_BUFFER_SECONDS = 0.75;
+// Frame rate is measured over a sliding window and reported once a second.
+const FPS_WINDOW_MS = 3000;
+const FPS_REPORT_INTERVAL_MS = 1000;
 
 const STEP_TABLE = [
   7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31,
@@ -90,6 +93,8 @@ interface DoorbellAvStreamOptions {
   apiUrl: string;
   deviceId: string;
   onVideoFrame: (jpeg: Blob) => void;
+  /** Video frames received per second, measured in the browser. */
+  onVideoFps?: (fps: number) => void;
   onStatus?: (status: string) => void;
   onError?: (message: string) => void;
 }
@@ -106,6 +111,9 @@ export class DoorbellAvStream {
   private reconnectDelayMs = 1000;
   private nextAudioStartTime = 0;
   private activeSources = new Set<AudioBufferSourceNode>();
+  private frameTimes: number[] = [];
+  private firstFrameAt: number | null = null;
+  private fpsTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(options: DoorbellAvStreamOptions) {
     this.options = options;
@@ -113,11 +121,22 @@ export class DoorbellAvStream {
 
   connect() {
     this.stopped = false;
+    this.frameTimes = [];
+    this.firstFrameAt = null;
+    if (this.options.onVideoFps && !this.fpsTimer) {
+      this.fpsTimer = setInterval(() => this.reportFps(), FPS_REPORT_INTERVAL_MS);
+    }
     this.openSocket();
   }
 
   disconnect() {
     this.stopped = true;
+    if (this.fpsTimer) {
+      clearInterval(this.fpsTimer);
+      this.fpsTimer = null;
+    }
+    this.frameTimes = [];
+    this.firstFrameAt = null;
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -250,7 +269,7 @@ export class DoorbellAvStream {
     try {
       const message = JSON.parse(rawMessage);
       if (message.type === "subscribed") {
-        this.options.onStatus?.("Connected · JPEG 5 FPS · IMA ADPCM 16 kHz mono");
+        this.options.onStatus?.("Connected · JPEG · IMA ADPCM 16 kHz mono");
       } else if (message.type === "error") {
         this.options.onError?.(message.message || "Stream server rejected the connection");
       }
@@ -264,6 +283,11 @@ export class DoorbellAvStream {
     const type = new DataView(packet).getUint8(0);
 
     if (type === TYPE_CAMERA_JPEG) {
+      if (this.fpsTimer) {
+        const now = performance.now();
+        if (this.firstFrameAt === null) this.firstFrameAt = now;
+        this.frameTimes.push(now);
+      }
       this.options.onVideoFrame(new Blob([packet.slice(7)], { type: "image/jpeg" }));
       return;
     }
@@ -273,6 +297,32 @@ export class DoorbellAvStream {
     } else if (type === TYPE_AUDIO_PCM) {
       this.scheduleAudio(decodeLegacyPcmPacket(packet));
     }
+  }
+
+  private reportFps() {
+    const now = performance.now();
+    const cutoff = now - FPS_WINDOW_MS;
+    let firstInWindow = 0;
+    // The window is (cutoff, now], so a frame on the boundary is counted once.
+    while (firstInWindow < this.frameTimes.length && this.frameTimes[firstInWindow] <= cutoff) {
+      firstInWindow += 1;
+    }
+    if (firstInWindow > 0) this.frameTimes.splice(0, firstInWindow);
+
+    // Report nothing until video starts, so a warming-up stream is not shown as stalled.
+    if (this.firstFrameAt === null) return;
+    const count = this.frameTimes.length;
+    const elapsedMs = now - this.firstFrameAt;
+    // A rate needs two frames; wait for the second one during warm-up.
+    if (elapsedMs < FPS_WINDOW_MS && count < 2) return;
+    // Once a full window has passed, divide the frames in it by its length, so a
+    // stalled stream decays to 0 instead of holding its last value. Before that,
+    // count intervals since the first frame, over at least one report interval so
+    // two frames arriving close together cannot read as a spike.
+    const fps = elapsedMs >= FPS_WINDOW_MS
+      ? count / (FPS_WINDOW_MS / 1000)
+      : Math.max(0, count - 1) / (Math.max(elapsedMs, FPS_REPORT_INTERVAL_MS) / 1000);
+    this.options.onVideoFps?.(Math.round(fps * 10) / 10);
   }
 
   private scheduleAudio(samples: Float32Array) {

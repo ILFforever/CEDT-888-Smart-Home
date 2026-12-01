@@ -27,10 +27,6 @@ function isSensor(device: Device) {
   return SENSOR_TYPES.has(device.type);
 }
 
-function isDoorLock(device: Device) {
-  return device.device_id?.startsWith('dl_');
-}
-
 function deviceKind(device: Device) {
   return device.type?.replace(/_/g, ' ') || 'device';
 }
@@ -71,6 +67,11 @@ function dotClass(device: Device) {
   const battery = getBatteryPercent(device);
   if (battery !== undefined && battery <= 20) return 'g-dot g-dot--warn';
   return 'g-dot g-dot--ok';
+}
+
+/** Doorbell and hub run from the wall; they have no battery to report. */
+function isMainsPowered(device: Device) {
+  return device.type === 'doorbell' || device.type === 'hub' || device.type === 'main_lcd';
 }
 
 function getBatteryPercent(device: Device): number | undefined {
@@ -128,9 +129,11 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
   const doorbellDevice = allDevices.find((device) => device.type === 'doorbell');
   const hubDevice = allDevices.find((device) => device.type === 'hub' || device.type === 'main_lcd');
 
-  const nonSensorDevices = allDevices.filter((device) => !isSensor(device) && !isDoorLock(device));
   const sensorDevices = allDevices.filter(isSensor);
-  const nonSensorOnlineDevices = nonSensorDevices.filter((device) => device.online).length;
+  // The expanded panel's Devices tab: every board that is not a room sensor,
+  // door locks included, so its count and its table describe the same list.
+  const boardDevices = allDevices.filter((device) => !isSensor(device));
+  const onlineBoards = boardDevices.filter((device) => device.online).length;
   const onlineSensors = sensorDevices.filter((device) => device.online).length;
   const devicesNeedingAttention = allDevices.filter((device) => !device.online || (getBatteryPercent(device) ?? 100) <= 20).length;
 
@@ -230,7 +233,7 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
     );
   }
 
-  const displayDevices = viewMode === 'devices' ? nonSensorDevices : sensorDevices;
+  const displayDevices = viewMode === 'devices' ? boardDevices : sensorDevices;
 
   return (
     <div className="g-stack">
@@ -249,7 +252,7 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
       <div className="dash-modal-grid">
         <div className="g-tile">
           <p className="g-label">Devices online</p>
-          <div className="g-metric-sm g-num">{devicesStatus?.summary.online ?? 0}<small>of {devicesStatus?.summary.total ?? 0}</small></div>
+          <div className="g-metric-sm g-num">{onlineBoards}<small>of {boardDevices.length}</small></div>
         </div>
         <div className="g-tile">
           <p className="g-label">Sensors online</p>
@@ -292,16 +295,20 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false }: SystemSt
                       </span>
                     </td>
                     <td>
-                      <div className="g-row">
-                        <BatteryRing
-                          battery={battery}
-                          online={device.online}
-                          label={batteryLabel(device.name || deviceKind(device), battery, device.online)}
-                        />
-                        <span className={device.online && battery !== undefined ? 'g-num' : 'g-dim'}>
-                          {batteryText(battery, device.online)}
-                        </span>
-                      </div>
+                      {battery === undefined && isMainsPowered(device) ? (
+                        <span className="g-dim">Plugged in</span>
+                      ) : (
+                        <div className="g-row">
+                          <BatteryRing
+                            battery={battery}
+                            online={device.online}
+                            label={batteryLabel(device.name || deviceKind(device), battery, device.online)}
+                          />
+                          <span className={device.online && battery !== undefined ? 'g-num' : 'g-dim'}>
+                            {batteryText(battery, device.online)}
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td>{formatTimestamp(device.last_seen)}</td>
                     <td className="g-num-cell">
