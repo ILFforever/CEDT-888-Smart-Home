@@ -1,0 +1,1073 @@
+# capture started 2026-12-01 17:59:50
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.665410578250885,"bbox_x":64,"bbox_y":54,"bbox_w":167,"bbox_h":174}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.90465050935745239,"bbox_x":62,"bbox_y":53,"bbox_w":168,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.8080672025680542,"bbox_x":66,"bbox_y":58,"bbox_w":167,"bbox_h":177}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.88720458745956421,"bbox_x":65,"bbox_y":58,"bbox_w":172,"bbox_h":18}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=16.4 enc=0ms
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.96691405773162842,"bbox_x":39,"bbox_y":37,"bbox_w":139,"bbox_h":164}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=0.0 cam=2.9 det=15.6 enc=40ms
+[DEBUG] Perf: lcd=8.3 cam=8.7 det=15.4 enc=36ms
+[DEBUG] Perf: lcd=8.5 cam=8.7 det=16.4 enc=41ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.96267306804656982,"bbox_x":61,"bbox_y":12,"bbox_w":151,"bbox_h":120}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.65135490894317627,"bbox_x":61,"bbox_y":16,"bbox_w":150,"bbox_h":121}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.65135490894317627,"bbox_x":61,"bbox_y":9,"bbox_w":153,"bbox_h":118}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[DEBUG] Perf: lcd=6.0 cam=5.8 det=15.4 enc=39ms
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":68,"bbox_y":29,"bbox_w":165,"bbox_h":152}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.96267306804656982,"bbox_x":72,"bbox_y":33,"bbox_w":171,"bbox_h":159}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.665410578250885,"bbox_x":69,"bbox_y":31,"bbox_w":170,"bbox_h":164}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.899121344089508,"bbox_x":72,"bbox_y":41,"bbox_w":168,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":71,"bbox_y":39,"bbox_w":170,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":73,"bbox_y":45,"bbox_w":168,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":72,"bbox_y":42,"bbox_w":168,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":73,"bbox_y":39,"bbox_w":167,"bbox_h":160}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.843895137310028,"bbox_x":73,"bbox_y":45,"bbox_w":168,"bbox_h":173}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.67917871475219727,"bbox_x":75,"bbox_y":53,"bbox_w":165,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[MEM] free=137756 largest8=86004 free8=96608 minEver=116260
+[MEM] spi buffer=32768 frames rx=1624 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":69,"bbox_y":36,"bbox_w":168,"bbox_h":s":0}}
+❌ JSON parse error: InvalidInput
+Line length: 126
+[DEBUG] Perf: lcd=0.0 cam=2.8 det=16.1 enc=44ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.867035746574402,"bbox_x":75,"bbox_y":57,"bbox_w":168,"bbox_h":175}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.76629364490509033,"bbox_x":74,"bbox_y":54,"bbox_w":170,"bbox_h":175}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.75491499900817871,"bbox_x":75,"bbox_y":60,"bbox_w":165,"bbox_h":176}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":73,"bbox_y":60,"bbox_w":165,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":74,"bbox_y":59,"bbox_w":165,"bbox_h":181}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: t":"face_detected","data":{"face_count":1,"score":0.93991333246231079,"bbox_x":72,"bbox_y":57,"bbox_w":168,"bbox_h":180}}
+❌ JSON parse error: InvalidInput
+Line length: 121
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.7431679368019104,"bbox_x":75,"bbox_y":60,"bbox_w":166,"bbox_h":179}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":74,"bbox_y":63,"bbox_w":165,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.76629364490509033,"bbox_x":70,"bbox_y":39,"bbox_w":171,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":72,"bbox_y":56,"bbox_w":169,"bbox_h":179}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: t":"face_detected","data":{"face_count":1,"score":0.7981867790222168,"bbox_x":79,"bbox_y":76,"bbox_w":166,"bbox_h":183}}
+❌ JSON parse error: InvalidInput
+Line length: 120
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.705785036087036,"bbox_x":71,"bbox_y":68,"bbox_w":165,"bbox_h":185}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.5 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.7981867790222168,"bbox_x":68,"bbox_y":79,"bbox_w":161,"bbox_h":200}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.5 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.94659668207168579,"bbox_x":100,"bbox_y":114,"bbox_w":181,"bbox_h":203}}
+❌ JSON parse error: InvalidInput
+Line length: 127
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.5 enc=0ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":70,"bbox_y":83,"bbox_w":162,"bbox_h":201}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.97838473320007324,"bbox_x":79,"bbox_y":85,"bbox_w":171,"bbox_h":193}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.83548355102539062,"bbox_x":27,"bbox_y":53,"bbox_w":130,"bbox_h":191}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.82671177387237549,"bbox_x":30,"bbox_y":63,"bbox_w":125,"bbox_h":191}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: nt":"face_detected","data":{"face_count":1,"score":0.94659668207168579,"bbox_x":26,"bbox_y":72,"bbox_w":120,"bbox_h":186}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.65135490894317627,"bbox_x":25,"bbox_y":66,"bbox_w":120,"bbox_h":187}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.8740772008895874,"bbox_x":24,"bbox_y":72,"bbox_w":118,"bbox_h":189}
+❌ JSON parse error: InvalidInput
+Line length: 121
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=16.3 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":26,"bbox_y":70,"bbox_w":119,"bbox_h":181}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=16.3 enc=0ms
+[DEBUG] Perf: lcd=6.0 cam=6.8 det=15.5 enc=41ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":71,"bbox_y":43,"bbox_w":162,"bbox_h":160}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.67917871475219727,"bbox_x":76,"bbox_y":56,"bbox_w":169,"bbox_h":172}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":73,"bbox_y":45,"bbox_w":168,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":72,"bbox_y":50,"bbox_w":166,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.96885621547698975,"bbox_x":73,"bbox_y":60,"bbox_w":163,"bbox_h":172}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.515619933605194,"bbox_x":67,"bbox_y":34,"bbox_w":168,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.82671177387237549,"bbox_x":68,"bbox_y":45,"bbox_w":165,"bbox_h":174}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: t":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":66,"bbox_y":35,"bbox_w":166,"bbox_h":170}}
+❌ JSON parse error: InvalidInput
+Line length: 119
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.71859437227249146,"bbox_x":67,"bbox_y":49,"bbox_w":162,"bbox_h":172}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[MEM] free=137756 largest8=86004 free8=96608 minEver=116260
+[MEM] spi buffer=32768 frames rx=1648 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.867035746574402,"bbox_x":66,"bbox_y":52,"bbox_w":159,"bbox_h":s":47}}
+❌ JSON parse error: InvalidInput
+Line length: 127
+[BTN] Doorbell pressed
+[DEBUG] Perf: lcd=0.0 cam=0.9 det=16.1 enc=47ms
+[BTN] Doorbell released (held for 407 ms)
+[BTN] Triggered recognition from preview mode
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=579ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 5033 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 5033 bytes (free: 137564 → 132512)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetection] Freeing SPI buffer after upload queued
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+[DEBUG] Perf: lcd=7.2 cam=7.7 det=15.4 enc=42ms
+[FRAME] Bad header, first 8 bytes: 00 00 00 00 00 00 00 00
+[FaceDetectionSender] ✓ Connected
+[FaceDetectionSender] Sending headers (Content-Length: 5624)
+[FaceDetectionSender] Sending form data (436 bytes)
+[FaceDetectionSender] Sending 5033 bytes
+[FaceDetectionSender] Progress: 2048/5033 (40.7%)
+[FaceDetectionSender] Progress: 4096/5033 (81.4%)
+[FaceDetectionSender] ✓ Image sent (5033 bytes)
+[FaceDetectionSender] ✓ Upload complete, waiting for response (connected: 1)
+[UIFlow] Upload screen timeout - switching to clock mode
+UI overlay given back to lcd task
+[UI] Status message changed to 'Unknown Person' - triggering immediate animation
+[STATE] Mode mismatch! Desired=0, Actual=1 - Recovering...
+[STATE] Recovery: Stopping camera
+UI overlay hand off to ProcessFrame
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+[FaceDetectionSender] ✓ Sent successfully in 3202ms (code: 200)
+[FaceDetectionSender] → Event ID: uJ1xc5RFVHSbyHx3RJK8
+[STATE] Mode mismatch! Desired=0, Actual=1 - Recovering...
+[STATE] Recovery: Stopping camera
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+UI overlay given back to lcd task
+[UIFlow] Welcome screen timeout - returning to normal
+[NetworkManager] doorbell_status failed (code: 404)
+[NetworkManager] doorbell_status failed (code: 404)
+[BTN] Doorbell pressed
+[MEM] free=135976 largest8=86004 free8=94828 minEver=112488
+[MEM] spi buffer=32768 frames rx=1665 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+[BTN] Doorbell held
+[STATE] Desired mode: 0 -> 1
+[BTN] Entered preview mode - waiting for second press to recognize
+ [Camera started - status set to 1][UI] Status message changed to 'Doorbell Active' - triggering immediate animation
+UI overlay hand off to ProcessFrame
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.9902915358543396,"bbox_x":50,"bbox_y":85,"bbox_w":145,"bbox_h"}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[BTN] Doorbell released (held for 2131 ms)
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":56,"bbox_y":66,"bbox_w":145,"bbox_h":164}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[Heartbeat] ✗ Failed (code: 404)
+[DEBUG] Perf: lcd=6.9 cam=13.3 det=15.2 enc=34ms
+[NetworkManager] doorbell_status failed (code: 404)
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":78,"bbox_y":20,"bbox_w":168,"bbox_h":135}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.76629364490509033,"bbox_x":83,"bbox_y":16,"bbox_w":178,"bbox_h":140}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":90,"bbox_y":28,"bbox_w":179,"bbox_h":140}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.880797028541565,"bbox_x":87,"bbox_y":15,"bbox_w":184,"bbox_h":141}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.90465050935745239,"bbox_x":89,"bbox_y":24,"bbox_w":182,"bbox_h":140}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.88720458745956421,"bbox_x":89,"bbox_y":30,"bbox_w":178,"bbox_h":145}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: t":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":87,"bbox_y":32,"bbox_w":178,"bbox_h":146}}
+❌ JSON parse error: InvalidInput
+Line length: 119
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.67917871475219727,"bbox_x":88,"bbox_y":31,"bbox_w":178,"bbox_h":15{"event":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":86,"bbox_y":21,"bbox_w":180,"bbox_h":146}}
+❌ JSON parse error: InvalidInput
+Line length: 247
+[DEBUG] Perf: lcd=0.0 cam=1.0 det=15.5 enc=35ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.85195273160934448,"bbox_x":84,"bbox_y":26,"bbox_w":176,"bbox_h":147}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.98677724599838257,"bbox_x":85,"bbox_y":29,"bbox_w":181,"bbox_h":153}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":94,"bbox_y":41,"bbox_w":183,"bbox_h":155}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.71859437227249146,"bbox_x":95,"bbox_y":43,"bbox_w":184,"bbox_h:155}}
+❌ JSON parse error: IncompleteInput
+Line length: 126
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.83548355102539062,"bbox_x":95,"bbox_y":48,"bbox_w":184,"bbox_h:156}}
+❌ JSON parse error: IncompleteInput
+Line length: 126
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.75491499900817871,"bbox_x":95,"bbox_y":41,"bbox_w":184,"bbox_h:151}}
+❌ JSON parse error: IncompleteInput
+Line length: 126
+[DEBUG] Perf: lcd=4.2 cam=6.8 det=15.5 enc=36ms
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.90990698337554932,"bbox_x":92,"bbox_y":52,"bbox_w":178,"bbox_h":155}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.787931203842163,"bbox_x":86,"bbox_y":51,"bbox_w":177,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[DEBUG] Perf: lcd=5.4 cam=1.9 det=16.3 enc=36ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":83,"bbox_y":48,"bbox_w":175,"bbox_h":167}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[DEBUG] Perf: lcd=5.4 cam=4.9 det=15.5 enc=35ms
+[MEM] free=137484 largest8=86004 free8=96336 minEver=112488
+[MEM] spi buffer=32768 frames rx=1705 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+[DEBUG] Perf: lcd=3.5 cam=3.9 det=15.6 enc=34ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.7981867790222168,"bbox_x":82,"bbox_y":57,"bbox_w":167,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.665410578250885,"bbox_x":80,"bbox_y":52,"bbox_w":170,"bbox_h":165}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.665410578250885,"bbox_x":81,"bbox_y":50,"bbox_w":169,"bbox_h":160}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.85195273160934448,"bbox_x":76,"bbox_y":39,"bbox_w":169,"bbox_h":159}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":77,"bbox_y":44,"bbox_w":171,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":78,"bbox_y":44,"bbox_w":168,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.65135490894317627,"bbox_x":78,"bbox_y":42,"bbox_w":172,"bbox_h":158}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: nt":"face_detected","data":{"face_count":1,"score":0.515619933605194,"bbox_x":75,"bbox_y":39,"bbox_w":172,"bbox_h":163}}"event":"face_detected","data":{"face_count":1,"score":0.97404259443283081,"bbox_x":81,"bbox_y":50,"bbox_w":169,"bbox_h":161}}
+❌ JSON parse error: InvalidInput
+Line length: 246
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.67917871475219727,"bbox_x":80,"bbox_y":49,"bbox_w":168,"bbox_h":152}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.952574133872986,"bbox_x":79,"bbox_y":44,"bbox_w":170,"bbox_:163}}
+❌ JSON parse error: IncompleteInput
+Line length: 123
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":79,"bbox_y":43,"bbox_w":173,"bbox_h"::159}}
+❌ JSON parse error: InvalidInput
+Line length: 126
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=16.4 enc=0ms
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.85195273160934448,"bbox_x":81,"bbox_y":53,"bbox_w":170,"bbox_h:161}}
+❌ JSON parse error: IncompleteInput
+Line length: 126
+[DEBUG] Perf: lcd=0.0 cam=2.9 det=15.5 enc=35ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":79,"bbox_y":53,"bbox_w":166,"bbox_h":160}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":79,"bbox_y":45,"bbox_w":168,"bbox_h":159}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=5.1 cam=4.8 det=15.4 enc=36ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.89330941438674927,"bbox_x":80,"bbox_y":46,"bbox_w":168,"bbox_h":158}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.57749533653259277,"bbox_x":77,"bbox_y":34,"bbox_w":174,"bbox_h":157}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.8080672025680542,"bbox_x":78,"bbox_y":42,"bbox_w":173,"bbox_h":161}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.71859437227249146,"bbox_x":75,"bbox_y":42,"bbox_w":169,"bbox_h":160}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":71,"bbox_y":40,"bbox_w":167,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.60766321420669556,"bbox_x":75,"bbox_y":46,"bbox_w":165,"bbox_h":161}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.924141824245453,"bbox_x":77,"bbox_y":52,"bbox_w":166,"bbox_h":159}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.88720458745956421,"bbox_x":75,"bbox_y":55,"bbox_w":167,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.5 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.982013761997223,"bbox_x":75,"bbox_y":39,"bbox_w":173,"bbox_h":169}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5467381477355957,"bbox_x":74,"bbox_y":36,"bbox_w":169,"bbox_h":165}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":71,"bbox_y":29,"bbox_w":172,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":73,"bbox_y":38,"bbox_w":172,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.515619933605194,"bbox_x":77,"bbox_y":54,"bbox_w":167,"bbox_h":ms":0}}
+❌ JSON parse error: InvalidInput
+Line length: 127
+[DEBUG] Perf: lcd=1.6 cam=0.0 det=15.5 enc=0ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.67917871475219727,"bbox_x":78,"bbox_y":50,"bbox_w":167,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.880797028541565,"bbox_x":75,"bbox_y":53,"bbox_w":162,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":70,"bbox_y":19,"bbox_w":176,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":71,"bbox_y":29,"bbox_w":174,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.843895137310028,"bbox_x":71,"bbox_y":45,"bbox_w":166,"bbox_h":168}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.96267306804656982,"bbox_x":71,"bbox_y":54,"bbox_w":163,"bbox_h":169}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.90465050935745239,"bbox_x":66,"bbox_y":31,"bbox_w":170,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[MEM] free=137984 largest8=86004 free8=96836 minEver=112488
+[MEM] spi buffer=32768 frames rx=1726 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+[DEBUG] Perf: lcd=0.0 cam=1.9 det=15.5 enc=34ms
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":69,"bbox_y":29,"bbox_w":172,"bbox_h":ms":34}}
+❌ JSON parse error: InvalidInput
+Line length: 128
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.71859437227249146,"bbox_x":73,"bbox_y":33,"bbox_w":175,"bbo163}}
+❌ JSON parse error: IncompleteInput
+Line length: 122
+[BTN] Doorbell pressed
+[BTN] Doorbell released (held for 345 ms)
+[BTN] Triggered recognition from preview mode
+[DEBUG] Perf: lcd=5.9 cam=5.8 det=14.6 enc=35ms
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=574ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 4829 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 4829 bytes (free: 137792 → 132944)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetection] Freeing SPI buffer after upload queued
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+ [Camera stopped - status set to 0]UI overlay given back to lcd task
+[UIFlow] Upload screen timeout - switching to clock mode
+[UIFlow] Welcome screen timeout - returning to normal
+[BTN] Doorbell pressed
+[MEM] free=131936 largest8=86004 free8=90788 minEver=112488
+[MEM] spi buffer=32768 frames rx=1745 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=3884 NFC_Reader=4556 loopTask=3340
+[BTN] Doorbell held
+[STATE] Desired mode: 0 -> 1
+[BTN] Entered preview mode - waiting for second press to recognize
+ [Camera started - status set to 1][FaceDetectionSender] ✗ Connection failed
+[FaceDetectionSender] ☛ Timed out with image, attempting fallback without image...
+[FaceDetectionSender] (JSON) ✓ Connected for fallback
+[FaceDetectionSender] (JSON) ✓ Fallback request sent. Waiting for response...
+UI overlay hand off to ProcessFrame
+[BTN] Doorbell released (held for 1901 ms)
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":70,"bbox_y":9,"bbox_w":171,"bbox_h":148
+❌ JSON parse error: InvalidInput
+Line length: 120
+[FaceDetectionSender] (JSON) ✓ Fallback response code: 200
+[NetworkManager] doorbell_status failed (code: 404)
+[DEBUG] Perf: lcd=4.9 cam=10.4 det=15.1 enc=35ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.7981867790222168,"bbox_x":79,"bbox_y":52,"bbox_w":165,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.75491499900817871,"bbox_x":81,"bbox_y":56,"bbox_w":165,"bbox_h":157}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[DEBUG] Perf: lcd=3.1 cam=4.8 det=16.4 enc=35ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.817574441432953,"bbox_x":75,"bbox_y":61,"bbox_w":164,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.93991333246231079,"bbox_x":72,"bbox_y":53,"bbox_w":160,"bbox_h":161}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[UI] Status message changed to '2 faces Detected' - triggering immediate animation
+[BTN] Doorbell pressed
+[NetworkManager] doorbell_status failed (code: 404)
+[DEBUG] Perf: lcd=4.8 cam=1.9 det=15.4 enc=38ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":2,"score":0.99371004104614258,"bbox_x":68,"bbox_y":51,"bbox_w":155,"bbox_h":170}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.972414791584015,"bbox_x":70,"bbox_y":59,"bbox_w":154,"bbox_h":163}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[BTN] Doorbell released (held for 811 ms)
+[BTN] Triggered recognition from preview mode
+[DEBUG] Perf: lcd=4.8 cam=4.8 det=15.3 enc=36ms
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=482ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 5933 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 5933 bytes (free: 135716 → 129764)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetection] Freeing SPI buffer after upload queued
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+ [Camera stopped - status set to 0]UI overlay given back to lcd task
+[FaceDetectionSender] ✓ Connected
+[FaceDetectionSender] Sending headers (Content-Length: 6524)
+[FaceDetectionSender] Sending form data (436 bytes)
+[FaceDetectionSender] Sending 5933 bytes
+[FaceDetectionSender] Progress: 2048/5933 (34.5%)
+[UIFlow] Upload screen timeout - switching to clock mode
+[FaceDetectionSender] Progress: 4096/5933 (69.0%)
+[NetworkManager] doorbell_status failed (code: 404)
+[BTN] Doorbell pressed
+[BTN] Doorbell held
+[STATE] Desired mode: 0 -> 1
+[BTN] Entered preview mode - waiting for second press to recognize
+[UIFlow] Welcome screen timeout - returning to normal
+[UI] Status message changed to 'Preview mode - Press again to recognize' - triggering immediate animation
+ [Camera started - status set to 1]UI overlay hand off to ProcessFrame
+[MEM] free=120364 largest8=69620 free8=79216 minEver=107692
+[MEM] spi buffer=32768 frames rx=1774 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":68,"bbox_y":64,"bbox_w":158,"bbox_h":181}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":73,"bbox_y":61,"bbox_w":162,"bbox_h":170}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":76,"bbox_y":62,"bbox_w":164,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.977022647857666,"bbox_x":76,"bbox_y":58,"bbox_w":164,"bbox_h":165}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[BTN] Doorbell released (held for 2866 ms)
+[DEBUG] Perf: lcd=8.2 cam=5.6 det=15.8 enc=44ms
+📥 RX from Slave: nt":"face_detected","data":{"face_count":1,"score":0.964855134487152,"bbox_x":76,"bbox_y":27,"bbox_w":176,"bbox_h":158}}
+❌ JSON parse error: InvalidInput
+Line length: 120
+[DEBUG] Perf: lcd=7.9 cam=7.6 det=16.1 enc=41ms
+[BTN] Doorbell pressed
+[DEBUG] Perf: lcd=7.9 cam=7.6 det=16.1 enc=41ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.93628501892089844,"bbox_x":72,"bbox_y":47,"bbox_w":166,"bbox_h":168}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.91490095853805542,"bbox_x":72,"bbox_y":50,"bbox_w":164,"bbox_h":169}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.515619933605194,"bbox_x":74,"bbox_y":50,"bbox_w":166,"bbox_h":165}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.867035746574402,"bbox_x":67,"bbox_y":40,"bbox_w":161,"bbox_h":173}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":66,"bbox_y":41,"bbox_w":164,"bbox_h":170}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.96036118268966675,"bbox_x":67,"bbox_y":39,"bbox_w":166,"bbox_h":169}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.57749533653259277,"bbox_x":71,"bbox_y":58,"bbox_w":161,"bbox_h":}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[BTN] Doorbell released (held for 3145 ms)
+[FaceDetectionSender] ⚠ Socket buffer full, retrying...
+[DEBUG] Perf: lcd=0.0 cam=0.9 det=16.0 enc=46ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.98756831884384155,"bbox_x":70,"bbox_y":57,"bbox_w":160,"bbox_h":175}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[DEBUG] Perf: lcd=5.5 cam=0.9 det=16.0 enc=46ms
+📥 RX from Slave: }
+❌ JSON parse error: InvalidInput
+Line length: 1
+[DEBUG] Perf: lcd=8.1 cam=5.6 det=15.0 enc=44ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":73,"bbox_y":45,"bbox_w":171,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.89330941438674927,"bbox_x":72,"bbox_y":53,"bbox_w":166,"bbox_h":10}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[MEM] free=120812 largest8=69620 free8=79664 minEver=107692
+[MEM] spi buffer=32768 frames rx=1818 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":70,"bbox_y":47,"bbox_w":167,"bbox_h"_ms":46}}
+❌ JSON parse error: InvalidInput
+Line length: 129
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":71,"bbox_y":56,"bbox_w":16bbox_h":173}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[FaceDetectionSender] ✓ Image sent (5933 bytes)
+[FaceDetectionSender] ✓ Upload complete, waiting for response (connected: 1)
+[DEBUG] Perf: lcd=0.8 cam=0.9 det=16.1 enc=46ms
+[DEBUG] Perf: lcd=6.8 cam=5.8 det=15.4 enc=42ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.71859437227249146,"bbox_x":66,"bbox_y":42,"bbox_w":165,"bbox_h":171}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5467381477355957,"bbox_x":67,"bbox_y":55,"bbox_w":161,"bbox_h":172}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":74,"bbox_y":66,"bbox_w":164,"bbox_h":174}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":69,"bbox_y":58,"bbox_w":165,"bbox_h":176}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.5467381477355957,"bbox_x":69,"bbox_y":57,"bbox_w":164,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":68,"bbox_y":53,"bbox_w":166,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.90465050935745239,"bbox_x":69,"bbox_y":58,"bbox_w":162,"bbox_h":14}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.3 enc=0ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.8080672025680542,"bbox_x":70,"bbox_y":57,"bbox_w":165,"bbox_h":17}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=15.3 enc=0ms
+[FaceDetectionSender] ✓ Sent successfully in 19561ms (code: 200)
+[FaceDetectionSender] → Event ID: 3OSCcrvtBH9pmcVprv3S
+[BTN] Doorbell pressed
+[DEBUG] Perf: lcd=7.5 cam=4.7 det=16.1 enc=42ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.89330941438674927,"bbox_x":63,"bbox_y":12,"bbox_w":172,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.817574441432953,"bbox_x":62,"bbox_y":18,"bbox_w":170,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[BTN] Doorbell released (held for 566 ms)
+[BTN] Triggered recognition from preview mode
+[DEBUG] Perf: lcd=5.8 cam=6.7 det=15.4 enc=41ms
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=474ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 5237 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 5237 bytes (free: 135260 → 130004)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetection] Freeing SPI buffer after upload queued
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+ [Camera stopped - status set to 0]UI overlay given back to lcd task
+[FaceDetectionSender] ✓ Connected
+[FaceDetectionSender] Sending headers (Content-Length: 5828)
+[FaceDetectionSender] Sending form data (436 bytes)
+[FaceDetectionSender] Sending 5237 bytes
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"AGL2kRTksCrV8Lc4mLh3","fetch_commands":true,"timestamp":1796122874504}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: AGL2kRTksCrV8Lc4mLh3
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[FaceDetectionSender] Progress: 2048/5237 (39.1%)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"Z4x3GEtKn18lWQmjXNMX","fetch_commands":true,"timestamp":1796122875562}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: Z4x3GEtKn18lWQmjXNMX
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[UIFlow] Upload screen timeout - switching to clock mode
+[NetworkManager] doorbell_status failed (code: -1)
+[MEM] free=119572 largest8=69620 free8=78424 minEver=107692
+[MEM] spi buffer=32768 frames rx=1856 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[UIFlow] Welcome screen timeout - returning to normal
+[FaceDetectionSender] Progress: 4096/5237 (78.2%)
+[BTN] Doorbell pressed
+[BTN] Doorbell held
+[STATE] Desired mode: 0 -> 1
+[BTN] Entered preview mode - waiting for second press to recognize
+[STATE] Mode mismatch! Desired=1, Actual=0 - Recovering...
+[STATE] Recovery: Starting camera
+[UI] Status message changed to 'Preview mode - Press again to recognize' - triggering immediate animation
+ [Camera started - status set to 1]UI overlay hand off to ProcessFrame
+[BTN] Doorbell released (held for 1993 ms)
+[MEM] free=123808 largest8=69620 free8=82660 minEver=107692
+[MEM] spi buffer=32768 frames rx=1862 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.60766321420669556,"bbox_x":77,"bbox_y":30,"bbox_w":185,"bbox_h":162}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.89330941438674927,"bbox_x":72,"bbox_y":32,"bbox_w":168,"bbox_h":149}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: nt":"face_detected","data":{"face_count":1,"score":0.98409360647201538,"bbox_x":71,"bbox_y":27,"bbox_w":168,"bbox_h":146}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[DEBUG] Perf: lcd=4.5 cam=13.3 det=15.2 enc=38ms
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.99444514513015747,"bbox_x":64,"bbox_y":9,"bbox_w":172,"bbox_h"2}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"xYFZlPhj39wwA1Y5Pshk","fetch_commands":true,"timestamp":1796122890132}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: xYFZlPhj39wwA1Y5Pshk
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[NetworkManager] Queue full, dropping commands
+[Commands] Failed to queue command fetch
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.6926419734954834,"bbox_x":55,"bbox_y":10,"bbox_w":158,"bbox_h"6}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"vXcxGzo3Xh8Z1t9fiFor","fetch_commands":true,"timestamp":1796122890716}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: vXcxGzo3Xh8Z1t9fiFor
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[NetworkManager] Queue full, dropping commands
+[Commands] Failed to queue command fetch
+[DEBUG] Perf: lcd=7.1 cam=6.6 det=16.1 enc=40ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.83548355102539062,"bbox_x":70,"bbox_y":39,"bbox_w":173,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[NetworkManager] doorbell_status failed (code: 404)
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.705785036087036,"bbox_x":76,"bbox_y":54,"bbox_w":170,"bbox_h":166}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[DEBUG] Perf: lcd=5.0 cam=6.8 det=15.4 enc=40ms
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.859663724899292,"bbox_x":65,"bbox_y":29,"bbox_w":175,"bbox_h":169}}
+❌ JSON parse error: InvalidInput
+Line length: 121
+[BTN] Doorbell pressed
+[BTN] Doorbell released (held for 464 ms)
+[BTN] Triggered recognition from preview mode
+[DEBUG] Perf: lcd=7.9 cam=5.7 det=16.1 enc=43ms
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=466ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 5402 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 5402 bytes (free: 123956 → 118536)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetection] Freeing SPI buffer after upload queued
+ [Camera stopped - status set to 0][UI] Status message changed to 'Doorbell Off' - triggering immediate animation
+UI overlay given back to lcd task
+[NetworkManager] Queue full, dropping doorbell_status
+[DoorbellStatus] Failed to queue status
+[UIFlow] Upload screen timeout - switching to clock mode
+[BTN] Doorbell pressed
+[FaceDetectionSender] ⚠ Socket buffer full, retrying...
+[UIFlow] Welcome screen timeout - returning to normal
+[BTN] Doorbell held
+[STATE] Desired mode: 0 -> 1
+[BTN] Entered preview mode - waiting for second press to recognize
+[MEM] free=118492 largest8=69620 free8=77344 minEver=107692
+[MEM] spi buffer=32768 frames rx=1900 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+ [Camera started - status set to 1][NetworkManager] Queue full, dropping doorbell_status
+[DoorbellStatus] Failed to queue status
+[UI] Status message changed to 'Doorbell Active' - triggering immediate animation
+UI overlay hand off to ProcessFrame
+[BTN] Doorbell released (held for 2067 ms)
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=0.0 enc=0ms
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.952574133872986,"bbox_x":98,"bbox_y":74,"bbox_w":195,"bbox_h":}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+[DEBUG] Perf: lcd=8.5 cam=14.9 det=15.9 enc=36ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.99566853046417236,"bbox_x":45,"bbox_y":14,"bbox_w":154,"bbox_h":161}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":52,"bbox_y":4,"bbox_w":164,"bbox_h":155}}
+❌ JSON parse error: InvalidInput
+Line length: 121
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.82671177387237549,"bbox_x":57,"bbox_y":2,"bbox_w":166,"bbox_h"158}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"KDxOKSdujSj3LFIx7dv0","fetch_commands":true,"timestamp":1796122901312}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: KDxOKSdujSj3LFIx7dv0
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[NetworkManager] Queue full, dropping commands
+[FaceDetectionSender] ✓ Image sent (5237 bytes)
+[Commands] Failed to queue command fetch
+[FaceDetectionSender] ✓ Upload complete, waiting for response (connected: 1)
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.817574441432953,"bbox_x":54,"bbox_y":17,"bbox_w":158,"bbox_h":s":40}}
+❌ JSON parse error: InvalidInput
+Line length: 127
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"EuUmtOuOV8Y70RXK5E2z","fetch_commands":true,"timestamp":1796122901871}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: EuUmtOuOV8Y70RXK5E2z
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[NetworkManager] Queue full, dropping commands
+[Commands] Failed to queue command fetch
+[DEBUG] Perf: lcd=7.6 cam=1.0 det=15.3 enc=39ms
+[DEBUG] Perf: lcd=7.6 cam=7.8 det=16.5 enc=39ms
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.77729988098144531,"bbox_x":78,"bbox_y":45,"bbox_w":177,"bbox_h":172}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[FaceDetectionSender] ✓ Sent successfully in 29667ms (code: 200)
+[FaceDetectionSender] → Event ID: BHLH0ZnCYNgODEHgadh8
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+[FaceDetectionSender] ✓ Connected
+[FaceDetectionSender] Sending headers (Content-Length: 5993)
+[FaceDetectionSender] Sending form data (436 bytes)
+[FaceDetectionSender] Sending 5402 bytes
+[FaceDetectionSender] Progress: 2048/5402 (37.9%)
+[DEBUG] Perf: lcd=6.4 cam=7.7 det=15.4 enc=40ms
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":72,"bbox_y":53,"bbox_w":169,"bbox_h":173}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[FaceDetectionSender] Progress: 4096/5402 (75.8%)
+[FaceDetectionSender] ✓ Image sent (5402 bytes)
+[FaceDetectionSender] ✓ Upload complete, waiting for response (connected: 1)
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.817574441432953,"bbox_x":67,"bbox_y":49,"bbox_w":167,"bbox_h":179}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.949669361114502,"bbox_x":64,"bbox_y":53,"bbox_w":163,"bbox_h":177}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.7431679368019104,"bbox_x":68,"bbox_y":48,"bbox_w":165,"bbox_h":177}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.817574441432953,"bbox_x":63,"bbox_y":46,"bbox_w":167,"bbox_h":176}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.75491499900817871,"bbox_x":62,"bbox_y":40,"bbox_w":167,"bbox_h":180}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.57749533653259277,"bbox_x":63,"bbox_y":40,"bbox_w":167,"bbox_h":180}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":58,"bbox_y":24,"bbox_w":171,"bbox_h":18}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.75491499900817871,"bbox_x":66,"bbox_y":47,"bbox_w":164,"bbox_h:178}}
+❌ JSON parse error: IncompleteInput
+Line length: 126
+📥 RX from Slave: {"event":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":66,"bbox_y":45,"bbox_w":167,"bbox_h":ms":0}}
+❌ JSON parse error: InvalidInput
+Line length: 127
+[NetworkManager] doorbell_status failed (code: 404)
+[DEBUG] Perf: lcd=7.6 cam=3.8 det=16.1 enc=42ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.562176525592804,"bbox_x":67,"bbox_y":54,"bbox_w":167,"bbox_h":178}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.531209409236908,"bbox_x":68,"bbox_y":52,"bbox_w":171,"bbox_h":176}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[FaceDetectionSender] ✓ Sent successfully in 3352ms (code: 200)
+[FaceDetectionSender] → Event ID: 7MWghPOE5xF2GyZuhJ7p
+[NetworkManager] doorbell_status failed (code: 404)
+[MEM] free=131436 largest8=77812 free8=90288 minEver=107692
+[MEM] spi buffer=32768 frames rx=1956 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[Commands] Failed to fetch (code: 404)
+[DEBUG] Perf: lcd=6.9 cam=6.7 det=15.3 enc=42ms
+[Commands] Failed to fetch (code: 404)
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.65135490894317627,"bbox_x":65,"bbox_y":50,"bbox_w":166,"bbox_h":180}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: t":"face_detected","data":{"face_count":1,"score":0.63703078031539917,"bbox_x":69,"bbox_y":53,"bbox_w":165,"bbox_h":178}
+❌ JSON parse error: InvalidInput
+Line length: 120
+[NetworkManager] doorbell_status failed (code: 404)
+📥 RX from Slave: ent":"face_detected","data":{"face_count":1,"score":0.880797028541565,"bbox_x":63,"bbox_y":50,"bbox_w":163,"bbox_h":174}{"event":"face_detected","data":{"face_count":1,"score":0.83548355102539062,"bbox_x":62,"bbox_y":40,"bbox_w":167,"bbox_h":182}}
+❌ JSON parse error: InvalidInput
+Line length: 247
+[DEBUG] Perf: lcd=1.3 cam=5.7 det=16.3 enc=42ms
+[Heartbeat] ✗ Failed (code: 404)
+[NetworkManager] doorbell_status failed (code: 404)
+[DEBUG] Perf: lcd=1.3 cam=0.9 det=16.0 enc=49ms
+[NetworkManager] doorbell_status failed (code: 404)
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":59,"bbox_y":36,"bbox_w":168,"bbox_h":177}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+[NetworkManager] doorbell_status failed (code: 404)
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.622459352016449,"bbox_x":67,"bbox_y":49,"bbox_w":168,"bbox_h":183}}
+❌ JSON parse error: InvalidInput
+Line length: 122
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.7981867790222168,"bbox_x":66,"bbox_y":49,"bbox_w":165,"bbox_h":179}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.92840880155563354,"bbox_x":66,"bbox_y":48,"bbox_w":169,"bbox_h":179}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.73105859756469727,"bbox_x":68,"bbox_y":54,"bbox_w":167,"bbox_h":184}}
+❌ JSON parse error: InvalidInput
+Line length: 125
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.83548355102539062,"bbox_x":59,"bbox_y":32,"bbox_w":169,"bbox_h":182}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.867035746574402,"bbox_x":63,"bbox_y":54,"bbox_w":168,"bbox_h":18
+❌ JSON parse error: InvalidInput
+Line length: 120
+[DEBUG] Perf: lcd=0.0 cam=0.0 det=16.0 enc=0ms
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"btPlTc5dfDfScGxS5WpZ","fetch_commands":true,"timestamp":1796122912149}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: btPlTc5dfDfScGxS5WpZ
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"cMZ0ZZQ1DboTnMyvgi02","fetch_commands":true,"timestamp":1796122913092}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: cMZ0ZZQ1DboTnMyvgi02
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[BTN] Doorbell pressed
+[Commands] Failed to fetch (code: 404)
+[DEBUG] Perf: lcd=7.7 cam=6.7 det=15.2 enc=42ms
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.5926666259765625,"bbox_x":65,"bbox_y":58,"bbox_w":161,"bbox_h":182}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: vent":"face_detected","data":{"face_count":1,"score":0.92840880155563354,"bbox_x":63,"bbox_y":38,"bbox_w":170,"bbox_h":181}}
+❌ JSON parse error: InvalidInput
+Line length: 124
+📥 RX from Slave: event":"face_detected","data":{"face_count":1,"score":0.57749533653259277,"bbox_x":60,"bbox_y":31,"bbox_w":173,"bbox_h":1}}
+❌ JSON parse error: InvalidInput
+Line length: 123
+[BTN] Doorbell released (held for 823 ms)
+[BTN] Triggered recognition from preview mode
+[DEBUG] Perf: lcd=3.8 cam=2.8 det=16.1 enc=41ms
+Face Recognized: ID=-1, Name=Unknown, Confidence=0.00
+[DEBUG] Attempt: expect=Not set got_id=-1 conf=0.00 latency=464ms -> unlabeled | acc 0/0
+[FaceDetection] Stopping camera before upload
+[STATE] Desired mode: 1 -> 0
+[FaceDetection] Captured frame: 5338 bytes (raw JPEG)
+[FaceDetection] Queueing upload to backend
+[Heartbeat] Queueing face detection (async) - recognized: No, name: Unknown
+[FaceDetectionSender] ✓ Allocated 5338 bytes (free: 136084 → 130728)
+[FaceDetectionSender] ✓ Queued event (1 in queue)
+[Heartbeat] ✓ Face detection queued (non-blocking)
+[FaceDetectionSender] Processing event (recognized: No, name: Unknown)
+[FaceDetection] Freeing SPI buffer after upload queued
+[FaceDetectionSender] Connecting to arduino-888.duckdns.org:80/api/v1/devices/doorbell/face-detection
+ [Camera stopped - status set to 0][FaceDetectionSender] ✓ Connected
+[FaceDetectionSender] Sending headers (Content-Length: 5929)
+[FaceDetectionSender] Sending form data (436 bytes)
+[FaceDetectionSender] Sending 5338 bytes
+[UI] Status message changed to 'Doorbell Off' - triggering immediate animation
+UI overlay given back to lcd task
+[FaceDetectionSender] Progress: 2048/5338 (38.4%)
+[FaceDetectionSender] Progress: 4096/5338 (76.7%)
+[FaceDetectionSender] ✓ Image sent (5338 bytes)
+[FaceDetectionSender] ✓ Upload complete, waiting for response (connected: 1)
+[UIFlow] Upload screen timeout - switching to clock mode
+[MEM] free=128660 largest8=81908 free8=87512 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[FaceDetectionSender] ✓ Sent successfully in 3714ms (code: 200)
+[FaceDetectionSender] → Event ID: SDNOxQjz58syl5z7u2eb
+[UIFlow] Welcome screen timeout - returning to normal
+[NetworkManager] doorbell_status failed (code: 404)
+[NetworkManager] doorbell_status failed (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"xUkNlviJulMyqM8XxWmL","fetch_commands":true,"timestamp":1796122923803}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: xUkNlviJulMyqM8XxWmL
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"2W3r5XZh2SImQdPa8s1o","fetch_commands":true,"timestamp":1796122924408}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: 2W3r5XZh2SImQdPa8s1o
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136276 largest8=86004 free8=95128 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"k64EWmMzUcH7CaGofgh1","fetch_commands":true,"timestamp":1796122935189}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: k64EWmMzUcH7CaGofgh1
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"sP4FRxFdDYk9AmPOD7jZ","fetch_commands":true,"timestamp":1796122936079}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: sP4FRxFdDYk9AmPOD7jZ
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136244 largest8=86004 free8=95096 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[Heartbeat] ✗ Failed (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"RipDFPvn0NUbeQ7GsgTG","fetch_commands":true,"timestamp":1796122946623}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: RipDFPvn0NUbeQ7GsgTG
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"eFN17G2SohPd385oe9Vv","fetch_commands":true,"timestamp":1796122947186}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: eFN17G2SohPd385oe9Vv
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136276 largest8=86004 free8=95128 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"GnearYBiYIaEdLTvIQLg","fetch_commands":true,"timestamp":1796122957480}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: GnearYBiYIaEdLTvIQLg
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"6kcvlI5JR0qtnip0qkSR","fetch_commands":true,"timestamp":1796122958125}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: 6kcvlI5JR0qtnip0qkSR
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[MEM] free=136276 largest8=86004 free8=95096 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136276 largest8=86004 free8=95128 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"daGv11HuXue7gw5iUPnJ","fetch_commands":true,"timestamp":1796122968432}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: daGv11HuXue7gw5iUPnJ
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"3koKh9z1JeblffM908AR","fetch_commands":true,"timestamp":1796122969188}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: 3koKh9z1JeblffM908AR
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136276 largest8=86004 free8=95128 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"zqwVUQolZevjiKl5rc8O","fetch_commands":true,"timestamp":1796122979648}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: zqwVUQolZevjiKl5rc8O
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MQTT] Message received on topic: smarthome/device/db_001/command
+[MQTT] Payload: {"device_id":"db_001","command_id":"s8UwqdtOQB5UFKeznfQE","fetch_commands":true,"timestamp":1796122980324}
+[MQTT] ✓ Command notification received!
+  Device: db_001
+  Command ID: s8UwqdtOQB5UFKeznfQE
+  Action: 
+[MQTT] → Fetching pending commands from server...
+[Commands] Failed to fetch (code: 404)
+[MEM] free=136276 largest8=86004 free8=95128 minEver=107692
+[MEM] spi buffer=32768 frames rx=1984 dropped=0
+[MEM] stack free: spi_master=3336 NetworkManager=3288 FaceDetectionSe=2712 NFC_Reader=4556 loopTask=3340

@@ -104,6 +104,14 @@ void debugSetCameraPerf(bool running, float sendFps, float detectFps, uint32_t e
   camDetectFps = running ? detectFps : 0.0f;
   camEncodeMs = running ? encodeMs : 0;
   camPerfTime = millis();
+
+  // One line per poll (~1 Hz, debug mode only) so tools/debug_report.py can
+  // average frame rates over a test run.
+  if (debugMode)
+  {
+    Serial.printf("[DEBUG] Perf: lcd=%.1f cam=%.1f det=%.1f enc=%lums\n",
+                  getDisplayFps(), camSendFps, camDetectFps, (unsigned long)camEncodeMs);
+  }
 }
 
 // The camera is only polled once a second, so allow two missed replies
@@ -221,6 +229,9 @@ void debugSetFaceList(JsonArray faces)
     expectedId = DBG_EXPECT_UNSET;
 
   Serial.printf("[DEBUG] Face list cached: %u faces\n", faceCount);
+  // Logged so tools/debug_report.py can turn got_id into a name
+  for (uint8_t i = 0; i < faceCount; i++)
+    Serial.printf("[DEBUG] Face: id=%d name=%s\n", faceIds[i], faceNames[i]);
 }
 
 // ---------------------------------------------------------------------------

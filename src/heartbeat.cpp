@@ -37,6 +37,16 @@ static void addAuthHeader(HTTPClient &http)
 // ============================================================================
 void initHeartbeat(const char *serverUrl, const char *deviceId, const char *deviceType, const char *apiToken)
 {
+  // Every caller appends "/api/v1/...", so a trailing slash in BACKEND_URL
+  // would produce "host//api/v1/..." - which the backend answers with 404,
+  // leaving the device shown as offline. Keep a copy without trailing slashes.
+  static char serverUrlBuf[128];
+  snprintf(serverUrlBuf, sizeof(serverUrlBuf), "%s", serverUrl ? serverUrl : "");
+  size_t len = strlen(serverUrlBuf);
+  while (len > 0 && serverUrlBuf[len - 1] == '/')
+    serverUrlBuf[--len] = '\0';
+  serverUrl = serverUrlBuf;
+
   BACKEND_SERVER_URL = serverUrl;
   DEVICE_ID = deviceId;
   DEVICE_TYPE = deviceType;

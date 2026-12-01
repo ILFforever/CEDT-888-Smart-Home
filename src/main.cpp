@@ -303,7 +303,17 @@ void setup()
   Serial.printf("Buttons initialized: Doorbell=GPIO%d, Call=GPIO%d (analog mode, threshold=%d)\n",
                 Doorbell_bt, Call_bt, BUTTON_THRESHOLD);
 
+  // Camera link: the camera sends JSON lines of 130+ bytes in one burst
+  // (face_detected, list_faces). At 115200 baud the Arduino core only empties
+  // the 128-byte hardware RX FIFO once 120 bytes are in it, so any interrupt
+  // delay over ~0.7 ms at that moment dropped the bytes after 128 (seen as
+  // "JSON parse error" lines of 120-126 bytes with characters missing).
+  // Draining at 32 bytes leaves ~8 ms of headroom, and a 1 KB ring buffer
+  // covers the 20 ms checkUARTData() poll plus slow scheduler passes.
+  // setRxBufferSize() must come before begin(); setRxFIFOFull() after it.
+  MasterSerial.setRxBufferSize(1024);
   MasterSerial.begin(UART_BAUD, SERIAL_8N1, RX2, TX2);
+  MasterSerial.setRxFIFOFull(32);
   AmpSerial.begin(UART_BAUD, SERIAL_8N1, RX3, TX3);
 
   Serial.printf("UART initialized: RX=GPIO%d, TX=GPIO%d, Baud=%d\n", RX2, TX2, UART_BAUD);
