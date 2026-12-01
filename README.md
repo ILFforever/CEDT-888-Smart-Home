@@ -385,3 +385,9 @@ For questions or issues:
 - Backend URL is now `https://arduino-888.duckdns.org` (Oracle Cloud), set in `package.json` `build`/`online` scripts.
 - Hub page: the Microphone switch is replaced by **Voice broadcast** (`src/components/hub/VoiceBroadcastCard.tsx`). It records up to 30 s from this computer's microphone and plays it on the hub speaker. The hub never supported `mic_start`/`mic_stop`. Needs backend `Backend-voice` or `Backend-mqtt`.
 - Live view: if the stream stays on "Waiting for the first frame" in one browser only, check its extensions (ad/tracker blockers can block WebSockets to `*.duckdns.org`). It works in Incognito and other browsers.
+
+## Changes 2026-12-01 (branch `Frontend-ai`)
+
+- Chat assistant tool `analyze_visitor_photo`: describes a saved doorbell snapshot with the cloud vision model (people, what they carry, delivery uniform, safety concerns). It never identifies people; names come from on-device face recognition. Covers rubric 7.2 (cloud AI on the camera output).
+- Model: `LLM_VISION_MODEL`, defaulting to `LLM_MODEL`. If the chat says photo analysis is unavailable, set `LLM_VISION_MODEL` to a vision model the gateway offers.
+- Not yet tested against the real gateway. Merge into `Frontend` after a test on a preview deploy.
