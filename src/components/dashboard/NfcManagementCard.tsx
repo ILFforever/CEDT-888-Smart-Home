@@ -6,6 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
+import GlassSelect from '@/components/glass/GlassSelect';
 import {
   getUsersWithNfc,
   enableAddCardMode,
@@ -280,12 +281,18 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
   const addingUser = addingCardForUser ? users.find((user) => user.id === addingCardForUser) : null;
 
   const renderDevicePicker = () => (
-    <div className="g-field" style={{ minWidth: '220px' }}>
+    <div className="g-field" style={{ minWidth: '240px' }}>
       <label htmlFor="nfc-device">Reader</label>
-      <select id="nfc-device" value={deviceId} onChange={(event) => setDeviceId(event.target.value)} disabled={loading || isAddingOwnCard || !!addingCardForUser}>
-        <option value="db_001">Doorbell reader · db_001</option>
-        <option value="dl_back">Back door reader · dl_back</option>
-      </select>
+      <GlassSelect
+        id="nfc-device"
+        value={deviceId}
+        onChange={setDeviceId}
+        disabled={loading || isAddingOwnCard || !!addingCardForUser}
+        options={[
+          { value: 'db_001', label: 'Front door', hint: 'Doorbell reader · db_001' },
+          { value: 'dl_back', label: 'Back door', hint: 'Lock reader · dl_back' },
+        ]}
+      />
     </div>
   );
 
@@ -423,12 +430,12 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
   );
 
   const viewSwitch = (
-    <div className="g-seg" data-choice aria-label="NFC management view">
-      <button aria-current={!isAdminView ? 'true' : undefined} onClick={() => setIsAdminView(false)}>
+    <div className="g-tabs" role="tablist" aria-label="NFC cards view">
+      <button role="tab" aria-selected={!isAdminView} onClick={() => setIsAdminView(false)}>
         <User size={15} /> My cards
       </button>
-      <button aria-current={isAdminView ? 'true' : undefined} onClick={() => setIsAdminView(true)}>
-        <Shield size={15} /> Admin
+      <button role="tab" aria-selected={isAdminView} onClick={() => setIsAdminView(true)}>
+        <Shield size={15} /> All cards
       </button>
     </div>
   );
@@ -477,8 +484,18 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
         </div>
       ) : (
         <div className={`g-stack ${pageLayout ? 'access-nfc-body' : ''}`}>
-          {hideHeader && loggedInUser?.role === 'admin' && <div className="g-row">{viewSwitch}</div>}
-          {flat ? (
+          {hideHeader ? (
+            /* Modal: tabs (admins only) and one quiet line of counts share a
+               hairline, instead of a floating pill over three big tiles. */
+            loggedInUser?.role === 'admin' ? (
+              <div className="nfc-head">
+                {viewSwitch}
+                <p className="g-sub">
+                  {totalCards} {totalCards === 1 ? 'card' : 'cards'} · {users.length} {users.length === 1 ? 'person' : 'people'}
+                </p>
+              </div>
+            ) : null
+          ) : pageLayout ? (
             <div className="access-nfc-summary" aria-label="Card summary">
               <div><strong>{ownCardCount}</strong><span>My cards</span></div>
               <div><strong>{totalCards}</strong><span>Total cards</span></div>
