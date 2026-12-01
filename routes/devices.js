@@ -60,7 +60,7 @@ const {
   unlockDoorByDevice
 } = require('../controllers/devices');
 const { authenticateDevice } = require('../middleware/deviceAuth');
-const { protect, authorize } = require('../middleware/auth');
+const { protect, authorize, protectUserOrDevice } = require('../middleware/auth');
 
 // Configure multer for in-memory file storage (for face detection images)
 // Increased limits for ESP32 reliability
@@ -187,8 +187,9 @@ router.get('/:device_id/history', protect, getDeviceHistory);
 
 // @route   POST /api/v1/devices/:device_id/command
 // @desc    Send command to device (queued in Firebase, device fetches on heartbeat)
-// @access  Private (requires user token)
-router.post('/:device_id/command', protect, sendDeviceCommand);
+// @access  Private (user token, or hub device token limited to camera_start/stop and mic_start/stop;
+//          device callers send their own id in body.device_id)
+router.post('/:device_id/command', protectUserOrDevice, sendDeviceCommand);
 
 // @route   POST /api/v1/devices/commands/pending
 // @desc    Device fetches pending commands (called when has_pending_commands=true)
