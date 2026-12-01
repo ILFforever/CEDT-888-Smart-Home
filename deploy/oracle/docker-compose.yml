@@ -50,6 +50,10 @@ services:
     environment:
       # Set DOMAIN in deploy/oracle/.env (for example DOMAIN=yourname.duckdns.org)
       - DOMAIN=${DOMAIN:?Set DOMAIN in deploy/oracle/.env}
+      # Do not offer WebSockets over HTTP/2 (RFC 8441). Chrome uses it when
+      # offered and the dashboard's /ws/stream never reached the backend;
+      # browsers fall back to plain HTTP/1.1 WebSockets, which work.
+      - GODEBUG=http2xconnect=0
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
