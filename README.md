@@ -37,3 +37,22 @@ git switch <branch-name>
 ```bash
 git branch
 ```
+
+## Changes 2026-12-01 (branch `Backend-mqtt`)
+
+This branch contains everything below; `Backend-tsdb` and `Backend-voice` are earlier steps of it.
+
+**Hosting moved from Fly.io to Oracle Cloud** at `arduino-888.duckdns.org`.
+- Docker Compose stack in `deploy/oracle/` (backend, Caddy, InfluxDB). Setup steps: `deploy/oracle/README.md`.
+- Caddy serves plain HTTP (boards have no TLS) and HTTPS (dashboard) on the same domain.
+- Fly auto-deploy is now manual only (`.github/workflows/fly-deploy.yml`).
+- `.env` must set `FIREBASE_STORAGE_BUCKET=embedded-smart-home-888.firebasestorage.app`. Without it visitor photos fail ("bucket does not exist").
+- Caddy has `GODEBUG=http2xconnect=0` (WebSockets over HTTP/1.1 only).
+
+**Time-series DB (InfluxDB)**: every sensor reading is also written to InfluxDB (`config/influx.js`). `GET /devices/:id/sensors/readings` reads 5- or 30-minute averages from it (`"source": "influxdb"`) and falls back to Firestore. Disabled unless `INFLUX_*` env vars are set.
+
+**MQTT sensor ingest**: the backend subscribes to `smarthome/sensors/+` and stores each reading through `processRoomSensorData`, the same path as `POST /devices/sensor-data`. Each message must carry the device's `api_token` and match the topic's device id. Current sensor docs record `received_via: mqtt | http`. Needs Main_lcd firmware from `Main_lcd-mqtt`.
+
+**Voice broadcast**: `POST /devices/:id/voice` (user login) takes a browser recording, converts it to MP3 with ffmpeg (in the Docker image) and queues `amp_play` so the hub speaker plays it. Clips are served at `/api/v1/voice/<id>.mp3` over plain HTTP for 10 minutes.
+
+**Other**: `server.js` exports `app` and only connects services when run directly (tests can import it). `tests/devices.test.js` now loads; 25 of its tests are written for an older API and still fail.
