@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { AuthProvider } from '@/context/AuthContext';
 import GlassRuntime from '@/components/glass/GlassRuntime';
 import ChatWidget from '@/components/chat/ChatWidget';
+import DoorbellColorFilter from '@/components/glass/DoorbellColorFilter';
 import './globals.css';
 
 /* Every page used to inherit this one title, so eight open tabs all read
@@ -37,6 +38,7 @@ export default function RootLayout({
       </head>
       <body>
         <div className="g-bg" aria-hidden="true" />
+        <DoorbellColorFilter />
         <AuthProvider>
           {children}
           {/* Home assistant launcher + panel; renders only when signed in. */}

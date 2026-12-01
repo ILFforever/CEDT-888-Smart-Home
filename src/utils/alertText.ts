@@ -60,3 +60,21 @@ export function getAlertTitle(alert: Alert): string {
   }
   return alert.source || 'Alert';
 }
+
+/* The doorbell's snapshot for an unknown-person alert, when it has one.
+   Only Firebase Storage URLs: an alert's metadata is written by a device,
+   and the dashboard should not load an image from anywhere it is told to. */
+const PHOTO_HOSTS = ['storage.googleapis.com', 'firebasestorage.googleapis.com'];
+
+export function unknownVisitorPhoto(alert: Alert): string | null {
+  const tags = alertTags(alert);
+  if (!tags.includes('face-detection') || !tags.includes('unknown')) return null;
+  const url = alert.metadata?.image_url;
+  if (typeof url !== 'string') return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && PHOTO_HOSTS.includes(u.hostname) ? url : null;
+  } catch {
+    return null;
+  }
+}

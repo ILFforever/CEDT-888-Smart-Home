@@ -25,7 +25,8 @@ import {
   getSensorReadings,
 } from '@/services/devices.service';
 import type { DevicesStatus, GasReading, Alert } from '@/types/dashboard';
-import { getAlertTitle } from '@/utils/alertText';
+import { getAlertTitle, unknownVisitorPhoto } from '@/utils/alertText';
+import { AlertPhotoThumb } from '@/components/dashboard/AlertPhoto';
 import { countUrgent, isUrgent, sortAlertsByPriority } from '@/utils/alertScoring';
 import { deviceLabel, labelForId, roomName } from '@/utils/deviceNames';
 import { greeting, relativeTime } from '@/utils/time';
@@ -273,7 +274,13 @@ export default function DashboardPage() {
        so looking right is worth doing. Null when a branch genuinely has
        nothing to add; the pane goes single-column rather than render a
        half-empty grid. */
-    aside: { label: string; items: { text: string; sub: string }[]; more: number } | null;
+    aside: {
+      label: string;
+      items: { text: string; sub: string }[];
+      more: number;
+      /** An unknown visitor's doorbell photo, shown in place of the list. */
+      photo?: { url: string; title: string; caption: string };
+    } | null;
   } => {
     const offline = devicesStatus?.summary.offline ?? 0;
     const total = devicesStatus?.summary.total ?? 0;
@@ -374,7 +381,22 @@ export default function DashboardPage() {
            different from one alert at the top of a run of them. Not
            filtered to urgent: with a single urgent alert that list is
            empty, and an empty column is what we are getting rid of. */
-        aside: byPriority.length > 1
+        /* An unknown person at the door is a question only the picture can
+           answer — a courier, a neighbour, someone trying the handle — so
+           show it here rather than one click away. Otherwise, what else came
+           in around it. */
+        aside: unknownVisitorPhoto(topUrgent)
+          ? {
+              label: 'Doorbell photo',
+              items: [],
+              more: 0,
+              photo: {
+                url: unknownVisitorPhoto(topUrgent) as string,
+                title: getAlertTitle(topUrgent),
+                caption: `${relativeTime(topUrgent.timestamp)} · ${labelForId(topUrgent.source)}`,
+              },
+            }
+          : byPriority.length > 1
           ? {
               label: 'Also recent',
               items: byPriority.slice(1, 4).map(a => ({
@@ -516,6 +538,14 @@ export default function DashboardPage() {
             {home.aside && (
               <div className="g-tile dash-hero__aside">
                 <p className="g-label">{home.aside.label}</p>
+                {home.aside.photo && (
+                  <AlertPhotoThumb
+                    wide
+                    url={home.aside.photo.url}
+                    title={home.aside.photo.title}
+                    caption={home.aside.photo.caption}
+                  />
+                )}
                 <ul>
                   {home.aside.items.map((item, i) => (
                     <li key={`${item.text}-${i}`} className="dash-hero__ev">
