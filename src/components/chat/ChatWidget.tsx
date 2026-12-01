@@ -355,13 +355,15 @@ export default function ChatWidget() {
         ref={launcherRef}
         type="button"
         className={`g-pane g-chat-launch${open ? ' is-open' : ''}`}
-        aria-label={open ? 'Close home assistant' : 'Open home assistant'}
+        aria-label="Open home assistant"
         aria-expanded={open}
         aria-controls={panelId}
         title="Home assistant"
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={() => setOpen(true)}
       >
-        {open ? <X size={22} aria-hidden="true" /> : <MessageCircle size={22} aria-hidden="true" />}
+        {/* Hidden while the panel is open (CSS .is-open); the panel's own
+            header button closes it and returns focus here. */}
+        <MessageCircle size={22} aria-hidden="true" />
       </button>
 
       {open && (

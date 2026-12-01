@@ -2060,12 +2060,15 @@ select {
 .g-chat-launch:hover { color: var(--accent-h); transform: translateY(-1px); }
 .g-chat-launch:active { transform: scale(.96); }
 .g-chat-launch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.g-chat-launch.is-open { color: var(--ink-2); }
+/* The panel has its own close button, so the launcher steps aside while it
+   is open (a second X under the panel read as a stray control) and the
+   panel takes its corner. */
+.g-chat-launch.is-open { display: none; }
 
 .g-chat {
-  position: fixed; right: 20px; bottom: 88px; z-index: 50;
+  position: fixed; right: 20px; bottom: 20px; z-index: 50;
   width: min(392px, calc(100vw - 40px));
-  height: min(600px, calc(100dvh - 120px));
+  height: min(520px, calc(100dvh - 40px));
   display: flex; flex-direction: column;
   /* The dialog fill, not the card glass: this is a reading surface that
      floats over arbitrary content, and at --glass the cards behind it
@@ -2197,7 +2200,6 @@ select {
    steps aside — the sheet has its own close button. */
 @media (max-width: 640px) {
   .g-chat-launch { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
-  .g-chat-launch.is-open { display: none; }
   .g-chat {
     right: 8px; left: 8px; top: calc(8px + env(safe-area-inset-top)); bottom: calc(8px + env(safe-area-inset-bottom));
     width: auto; height: auto;
