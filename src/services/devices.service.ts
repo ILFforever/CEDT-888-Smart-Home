@@ -1438,6 +1438,14 @@ export async function getGasReadingsForDashboard(): Promise<GasReading[]> {
       }
     }));
 
+    /* The fetches above run at once and each pushes when it finishes, so the
+       list came out in whichever order the sensors answered — and the cards
+       and tabs in the Air quality view reshuffled on every refresh. Put it
+       back in one fixed order: by device id, which is how the sensors were
+       installed (ss_001, ss_002, …) and does not change between refreshes. */
+    gasReadings.sort((a, b) =>
+      a.sensor_id.localeCompare(b.sensor_id, undefined, { numeric: true }));
+
     console.log('Final gas readings:', gasReadings);
 
     // If no gas sensors found with data, return mock data
