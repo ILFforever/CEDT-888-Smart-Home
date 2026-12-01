@@ -14,7 +14,7 @@
 #endif
 
 #ifndef BACKEND_URL
-#define BACKEND_URL "http://embedded-smarthome.fly.dev"
+#define BACKEND_URL "http://arduino-888.duckdns.org"
 #endif
 
 #ifndef DOORBELL_DEVICE_ID

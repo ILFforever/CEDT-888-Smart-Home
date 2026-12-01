@@ -7,7 +7,7 @@
 #define WIFI_SSID "your-wifi-ssid"
 #define WIFI_PASSWORD "your-wifi-password"
 
-#define BACKEND_URL "http://embedded-smarthome.fly.dev"
+#define BACKEND_URL "http://arduino-888.duckdns.org"
 #define DOORBELL_DEVICE_ID "db_001"
 #define DOORBELL_DEVICE_TYPE "doorbell"
 #define DEVICE_AUTH_TOKEN "device-token-from-registration"
