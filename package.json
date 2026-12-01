@@ -16,8 +16,8 @@
   },
   "scripts": {
     "dev": "cross-env NEXT_PUBLIC_API_URL=\"http://localhost:5000\" next dev",
-    "online": "cross-env NEXT_PUBLIC_API_URL=\"https://embedded-smarthome.fly.dev\" next dev",
-    "build": "cross-env NEXT_PUBLIC_API_URL=\"https://embedded-smarthome.fly.dev\" next build",
+    "online": "cross-env NEXT_PUBLIC_API_URL=\"https://arduino-888.duckdns.org\" next dev",
+    "build": "cross-env NEXT_PUBLIC_API_URL=\"https://arduino-888.duckdns.org\" next build",
     "start": "next start",
     "lint": "next lint"
   }

@@ -250,7 +250,7 @@ For deployed frontend:
 
 ```bash
 # Backend API URL (deployed backend)
-NEXT_PUBLIC_API_URL=https://embedded-smarthome.fly.dev
+NEXT_PUBLIC_API_URL=https://arduino-888.duckdns.org
 ```
 
 **Note**: The `NEXT_PUBLIC_DOORBELL_URL` environment variable is no longer needed as all doorbell communication now goes through the backend proxy.
