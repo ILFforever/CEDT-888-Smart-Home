@@ -2,7 +2,7 @@ import { backendGet, BackendError, when, type SignedInUser } from './backend';
 import { deviceKind, deviceLabel, roomName } from '@/utils/deviceNames';
 import { getAlertTitle } from '@/utils/alertText';
 import type { Alert } from '@/types/dashboard';
-import { VOLUME_MAX, type AssistantAction } from './types';
+import { VOLUME_MAX, type AssistantAction, type LockState } from './types';
 
 /**
  * The assistant's tools.
@@ -139,6 +139,18 @@ function notFound(devices: RawDevice[], what: string) {
       available: devices.map(describe),
     },
   };
+}
+
+/** Live lock state, read now. 'unknown' when the lock does not answer. */
+async function lockState(ctx: ToolContext, deviceId: string): Promise<{ state: LockState; lastActionAt: string | null }> {
+  try {
+    const s = await backendGet<any>(`/devices/${deviceId}/lock/status`, ctx.token, { signal: ctx.signal });
+    const state: LockState = s?.lock_state === 'locked' || s?.lock_state === 'unlocked' ? s.lock_state : 'unknown';
+    return { state, lastActionAt: when(s?.last_action_time) };
+  } catch (e) {
+    if (ctx.signal?.aborted) throw e;
+    return { state: 'unknown', lastActionAt: null };
+  }
 }
 
 /* ---------- the tools ---------- */
@@ -455,6 +467,7 @@ const TOOLS: ToolDef[] = [
     'suggest_action',
     'Show the user a button that performs an action. This does NOT perform the action: the user must press the button. ' +
       'Use it only when the user asks you to do one of these things. ' +
+      'For locks it reads the live lock state itself and tells you if nothing needs doing, so call it straight away without checking first. ' +
       'lock_door / unlock_door need `device` (the lock). set_volume needs `volume` (0-21) and applies to the hub and doorbell speakers. ' +
       'mark_alerts_read marks every unread alert as read. stop_music stops music on all speakers.',
     {
@@ -491,18 +504,42 @@ const TOOLS: ToolDef[] = [
           if (!found && devices.length === 1) found = devices[0];
           if (!found) return notFound(devices, 'door lock');
           const label = describe(found).name;
+          const want: LockState = args.action === 'lock_door' ? 'locked' : 'unlocked';
+          /* Decided on the lock's state right now, not on anything said
+             earlier in the chat: a door unlocked from the dashboard a minute
+             ago is not "already locked" because the last answer said so. */
+          const live = await lockState(ctx, found.device_id);
+          if (live.state === want) {
+            return {
+              content: {
+                result: `Checked just now: ${label} is already ${want}${live.lastActionAt ? ` (since ${live.lastActionAt})` : ''}. No button was shown and nothing needs doing.`,
+              },
+            };
+          }
           return {
-            content: shown(`${args.action === 'lock_door' ? 'lock' : 'unlock'} ${label}`),
-            action: { kind: args.action, deviceId: found.device_id, label },
+            content: {
+              checked_just_now: `${label} is ${live.state === 'unknown' ? 'in an unknown state (the lock did not answer)' : live.state}.`,
+              note: shown(`${args.action === 'lock_door' ? 'lock' : 'unlock'} ${label}`),
+            },
+            action: { kind: args.action, deviceId: found.device_id, label, state: live.state },
           };
         }
         case 'lock_all_doors':
         case 'unlock_all_doors': {
-          const count = (await listDevices(ctx)).filter(d => isLock(d.device_id)).length;
-          if (!count) return { content: { error: 'There are no door locks in this home.' } };
+          const locks = (await listDevices(ctx)).filter(d => isLock(d.device_id));
+          if (!locks.length) return { content: { error: 'There are no door locks in this home.' } };
+          const want: LockState = args.action === 'lock_all_doors' ? 'locked' : 'unlocked';
+          const states = await Promise.all(locks.map(l => lockState(ctx, l.device_id)));
+          const toChange = states.filter(s => s.state !== want).length;
+          if (!toChange) {
+            return { content: { result: `Checked just now: every door is already ${want}. No button was shown and nothing needs doing.` } };
+          }
           return {
-            content: shown(args.action === 'lock_all_doors' ? 'lock every door' : 'unlock every door'),
-            action: { kind: args.action, count },
+            content: {
+              checked_just_now: `${toChange} of ${locks.length} door${locks.length === 1 ? '' : 's'} not ${want}.`,
+              note: shown(args.action === 'lock_all_doors' ? 'lock every door' : 'unlock every door'),
+            },
+            action: { kind: args.action, count: toChange },
           };
         }
         case 'mark_alerts_read': {

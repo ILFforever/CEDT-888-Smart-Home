@@ -27,25 +27,31 @@ export interface ActionCopy {
 export function actionCopy(a: AssistantAction): ActionCopy {
   switch (a.kind) {
     case 'lock_door':
-      return { title: `Lock ${a.label}`, button: 'Lock', running: 'Locking…', done: `${a.label} is locked.` };
+      return {
+        title: `Lock ${a.label}`,
+        note: a.state === 'unlocked' ? 'It is unlocked right now.' : a.state === 'unknown' ? 'The lock did not report its state.' : undefined,
+        button: 'Lock',
+        running: 'Locking…',
+        done: `${a.label} is locked.`,
+      };
     case 'unlock_door':
       return {
         title: `Unlock ${a.label}`,
-        note: 'Anyone at the door will be able to open it.',
+        note: `${a.state === 'locked' ? 'It is locked right now. ' : ''}Anyone at the door will be able to open it.`,
         button: 'Unlock',
         running: 'Unlocking…',
         done: `${a.label} is unlocked.`,
       };
     case 'lock_all_doors':
       return {
-        title: a.count === 1 ? 'Lock the door' : `Lock all ${a.count} doors`,
+        title: a.count === 1 ? 'Lock the open door' : `Lock ${a.count} open doors`,
         button: 'Lock all',
         running: 'Locking…',
         done: 'Lock command sent to every door.',
       };
     case 'unlock_all_doors':
       return {
-        title: a.count === 1 ? 'Unlock the door' : `Unlock all ${a.count} doors`,
+        title: a.count === 1 ? 'Unlock the locked door' : `Unlock ${a.count} locked doors`,
         note: 'Anyone at a door will be able to open it.',
         button: 'Unlock all',
         running: 'Unlocking…',

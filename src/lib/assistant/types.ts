@@ -10,8 +10,9 @@
  */
 
 export type AssistantAction =
-  | { kind: 'lock_door'; deviceId: string; label: string }
-  | { kind: 'unlock_door'; deviceId: string; label: string }
+  | { kind: 'lock_door'; deviceId: string; label: string; state?: LockState }
+  | { kind: 'unlock_door'; deviceId: string; label: string; state?: LockState }
+  /** `count` is how many locks still need to change, not how many exist. */
   | { kind: 'lock_all_doors'; count: number }
   | { kind: 'unlock_all_doors'; count: number }
   | { kind: 'mark_alerts_read'; alertIds: string[] }
@@ -19,6 +20,9 @@ export type AssistantAction =
   | { kind: 'set_volume'; level: number };
 
 export type AssistantActionKind = AssistantAction['kind'];
+
+/** A lock's state as read from the backend when the card was made. */
+export type LockState = 'locked' | 'unlocked' | 'unknown';
 
 /** A suggestion as it reaches the browser, with an id for the card's state. */
 export type ActionProposal = AssistantAction & { id: string };
