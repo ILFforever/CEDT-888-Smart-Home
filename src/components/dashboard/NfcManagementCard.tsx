@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, CreditCard, PlusCircle, Shield, User, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, CreditCard, PlusCircle, Shield, User, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
@@ -52,19 +52,24 @@ function StatusMessage({
   children: React.ReactNode;
   onDismiss?: () => void;
 }) {
-  const className = kind === 'error' ? 'g-error' : `g-tile ${kind === 'wait' ? 'is-warn' : ''}`;
+  if (kind === 'error') {
+    return (
+      <div className="g-error" role="alert">
+        <AlertCircle size={18} />
+        <span>{children}</span>
+      </div>
+    );
+  }
 
   return (
-    <div className={className}>
-      {kind === 'error' ? <AlertCircle size={18} /> : null}
-      <div className="g-row g-row--between g-row--wrap" style={{ width: '100%' }}>
-        <span>{children}</span>
-        {onDismiss && (
-          <button className="g-icon-btn" onClick={onDismiss} aria-label="Dismiss message">
-            <X size={15} />
-          </button>
-        )}
-      </div>
+    <div className={`g-notice g-notice--${kind === 'wait' ? 'wait' : 'ok'}`} role="status">
+      {kind === 'wait' ? <CreditCard size={17} /> : <CheckCircle2 size={17} />}
+      <span>{children}</span>
+      {onDismiss && (
+        <button className="g-icon-btn" onClick={onDismiss} aria-label="Dismiss message">
+          <X size={14} />
+        </button>
+      )}
     </div>
   );
 }
@@ -150,6 +155,13 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
       if (interval) clearInterval(interval);
     };
   }, [addingCardForUser, isExpanded]);
+
+  // Confirmations clear themselves; errors stay until the next action.
+  useEffect(() => {
+    if (!userSuccess) return;
+    const timer = setTimeout(() => setUserSuccess(null), 6000);
+    return () => clearTimeout(timer);
+  }, [userSuccess]);
 
   useEffect(() => {
     if (!pendingRemoval) return;
@@ -258,6 +270,11 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
     }
   };
 
+  /* The dashboard modal (hideHeader) and the Access page share the flat
+     composition: a slim count strip, a bottom-aligned toolbar and a ruled
+     card list. The big stat tiles are only for neither. */
+  const flat = pageLayout || hideHeader;
+
   const totalCards = users.reduce((sum, user) => sum + userCardCount(user), 0);
   const ownCardCount = userCardCount(currentUserNfc);
   const addingUser = addingCardForUser ? users.find((user) => user.id === addingCardForUser) : null;
@@ -277,7 +294,7 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
       {userError && <StatusMessage kind="error">{userError}</StatusMessage>}
       {userSuccess && !isAddingOwnCard && <StatusMessage kind="success" onDismiss={() => setUserSuccess(null)}>{userSuccess}</StatusMessage>}
 
-      <div className={`g-row g-row--between g-row--wrap ${pageLayout ? 'access-nfc-toolbar' : ''}`}>
+      <div className={`g-row g-row--between g-row--wrap ${flat ? 'access-nfc-toolbar' : ''}`}>
         {renderDevicePicker()}
         {isAddingOwnCard ? (
           <button className="g-btn g-btn--ghost" onClick={handleCancelAddOwnCardMode} disabled={loading}>
@@ -291,12 +308,10 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
       </div>
 
       {isAddingOwnCard && (
-        <StatusMessage kind="wait">
-          <span className="g-row"><CreditCard size={17} /> Waiting for a card scan on {deviceId}.</span>
-        </StatusMessage>
+        <StatusMessage kind="wait">Hold your card to the reader now.</StatusMessage>
       )}
 
-      <section className={pageLayout ? 'access-nfc-cards' : 'g-tile'}>
+      <section className={flat ? 'access-nfc-cards' : 'g-tile'}>
         <div className="g-row g-row--between">
           <h3>Your cards</h3>
           <span className="g-chip">{ownCardCount} {ownCardCount === 1 ? 'card' : 'cards'}</span>
@@ -310,8 +325,8 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
               <div className="g-list__row" key={cardId}>
                 <i className="g-dot g-dot--ok" />
                 <p>
-                  Card active
-                  <span className="g-mono">{formatCardId(cardId)}</span>
+                  <span className="g-mono" style={{ color: 'inherit', fontSize: 'inherit' }}>{formatCardId(cardId)}</span>
+                  <span>Active · opens the door locks</span>
                 </p>
                 <button className="g-btn g-btn--ghost" onClick={() => confirmRemoveOwnCard(cardId)} disabled={loading || isAddingOwnCard}>
                   Revoke
@@ -334,14 +349,13 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
       {userError && <StatusMessage kind="error">{userError}</StatusMessage>}
       {userSuccess && <StatusMessage kind="success" onDismiss={() => setUserSuccess(null)}>{userSuccess}</StatusMessage>}
 
-      <div className={`g-row g-row--between g-row--wrap ${pageLayout ? 'access-nfc-toolbar' : ''}`}>
+      <div className={`g-row g-row--between g-row--wrap ${flat ? 'access-nfc-toolbar' : ''}`}>
         {renderDevicePicker()}
-        {addingUser && (
-          <StatusMessage kind="wait">
-            <span className="g-row"><CreditCard size={17} /> Waiting for {addingUser.name} to scan a card.</span>
-          </StatusMessage>
-        )}
       </div>
+
+      {addingUser && (
+        <StatusMessage kind="wait">Waiting for {addingUser.name} to hold a card to the reader.</StatusMessage>
+      )}
 
       <div className="g-scroll">
         <table className="g-table" aria-label="NFC cards by user">
@@ -422,12 +436,10 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
   return (
     <>
       {hideHeader ? (
-        /* The modal head already says "NFC cards" and why they matter, and
-           the tiles below already count them. Only the view switch has
-           nowhere else to live. */
-        isExpanded && loggedInUser?.role === 'admin' && (
-          <div className="g-row">{viewSwitch}</div>
-        )
+        /* The modal head already says "NFC cards" and why they matter. The
+           view switch is rendered inside the body stack below, so it gets
+           the same spacing as everything else. */
+        null
       ) : (
         <header className={pageLayout ? 'access-section-head' : undefined}>
           <div>
@@ -465,7 +477,8 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
         </div>
       ) : (
         <div className={`g-stack ${pageLayout ? 'access-nfc-body' : ''}`}>
-          {pageLayout ? (
+          {hideHeader && loggedInUser?.role === 'admin' && <div className="g-row">{viewSwitch}</div>}
+          {flat ? (
             <div className="access-nfc-summary" aria-label="Card summary">
               <div><strong>{ownCardCount}</strong><span>My cards</span></div>
               <div><strong>{totalCards}</strong><span>Total cards</span></div>
@@ -487,7 +500,7 @@ export function NfcManagementCard({ isExpanded = false, hideHeader = false, page
               </div>
             </div>
           )}
-          {loading && <ContentSkeleton label="Loading card holders and reader state." rows={3} tiles={pageLayout ? 0 : 3} />}
+          {loading && <ContentSkeleton label="Loading card holders and reader state." rows={3} tiles={flat ? 0 : 3} />}
           {isAdminView ? renderAdminView() : renderUserView()}
         </div>
       )}
