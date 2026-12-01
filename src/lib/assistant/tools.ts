@@ -186,10 +186,22 @@ async function photoAsDataUrl(url: string, signal?: AbortSignal): Promise<string
     throw new Error('photo is not on the expected storage host');
   }
   const timeout = AbortSignal.timeout(10000);
-  const res = await fetch(u, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout, cache: 'no-store' });
+  /* redirect: 'error' — the host check above means nothing if the storage
+     host may bounce the request somewhere else. */
+  const res = await fetch(u, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    cache: 'no-store',
+    redirect: 'error',
+  });
   if (!res.ok) throw new Error(`photo download failed (${res.status})`);
   const type = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
   if (!type.startsWith('image/')) throw new Error('not an image');
+  // Refuse an oversized file before reading it into memory, when the size is declared.
+  const declared = Number(res.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > PHOTO_MAX_BYTES) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error('photo too large');
+  }
   const bytes = Buffer.from(await res.arrayBuffer());
   if (bytes.length > PHOTO_MAX_BYTES) throw new Error('photo too large');
   return `data:${type};base64,${bytes.toString('base64')}`;
