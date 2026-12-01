@@ -14,7 +14,8 @@ const enforceHttpsExceptIoT = (req, res, next) => {
     '/ws/stream'  // WebSocket for ESP32 streaming
   ];
 
-  const isIoTEndpoint = iotPaths.some(path => req.path === path);
+  // Voice broadcast clips are downloaded by the hub amplifier, which has no TLS
+  const isIoTEndpoint = iotPaths.some(path => req.path === path) || req.path.startsWith('/api/v1/voice/');
 
   // Allow HTTP for IoT endpoints
   if (isIoTEndpoint) {

@@ -57,8 +57,10 @@ const {
   getDoorLockStatus,
   updateDoorLockState,
   lockDoorByDevice,
-  unlockDoorByDevice
+  unlockDoorByDevice,
+  queueCommand
 } = require('../controllers/devices');
+const { createVoiceBroadcast } = require('../controllers/voice');
 const { authenticateDevice } = require('../middleware/deviceAuth');
 const { protect, authorize, protectUserOrDevice } = require('../middleware/auth');
 
@@ -81,6 +83,24 @@ const upload = multer({
     }
   }
 });
+
+// Voice broadcast recordings from the dashboard (webm/ogg/mp4 audio)
+const voiceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('audio/') || file.mimetype === 'video/webm' || file.mimetype === 'video/mp4') {
+      cb(null, true);
+    } else {
+      cb(new Error('Only audio recordings are allowed'));
+    }
+  }
+});
+
+// @route   POST /api/v1/devices/:device_id/voice
+// @desc    Play a recorded voice message on the hub speaker
+// @access  Private (requires user token)
+router.post('/:device_id/voice', protect, voiceUpload.single('audio'), createVoiceBroadcast(queueCommand));
 
 // @route   POST /api/v1/devices/register
 // @desc    Register a new device (admin only - call manually or via secure endpoint)

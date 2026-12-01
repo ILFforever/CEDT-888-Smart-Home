@@ -3679,6 +3679,7 @@ module.exports = {
   getAllDevicesStatus,
   handleSensorData,
   handleRoomSensorData,
+  queueCommand,
   getDeviceHistory,
   handleDoorbellRing,
   handleFaceDetection,
