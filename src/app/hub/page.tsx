@@ -30,9 +30,9 @@ import { relativeTime } from '@/utils/time';
 import { ModalPortal } from '@/components/glass/ModalPortal';
 import StationPresetPicker, { DEFAULT_STATION_URL } from '@/components/glass/StationPresetPicker';
 import { useModalTransition } from '@/components/glass/useModalTransition';
+import VoiceBroadcastCard from '@/components/hub/VoiceBroadcastCard';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
 import {
-  Mic,
   Play,
   Power,
   RefreshCw,
@@ -219,7 +219,6 @@ export default function HubControlPage() {
   // True while the user is dragging the volume slider, so the poll leaves it alone
   const volumeHeldRef = useRef(false);
   const [ampLoading, setAmpLoading] = useState(false);
-  const [micActive, setMicActive] = useState(false);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
 
   useEffect(() => {
@@ -418,18 +417,6 @@ export default function HubControlPage() {
     }
   };
 
-  const handleMicToggle = async () => {
-    if (!hubDevice) return;
-
-    try {
-      const action = micActive ? 'mic_stop' : 'mic_start';
-      await sendCommand(hubDevice.device_id, action);
-      setMicActive(!micActive);
-    } catch (error) {
-      console.error('Error toggling mic:', error);
-      void notify('Failed to toggle microphone');
-    }
-  };
 
   const openSensorModal = async (sensorType: SensorKind) => {
     if (!hubDevice) return;
@@ -718,33 +705,11 @@ const renderSensorCard = (
             </section>
 
             <section className="hub-grid">
-              <section className="g-pane g-card hub-a-mic">
-                <header>
-                  <h2>Microphone</h2>
-                  <span className="g-label">mic</span>
-                </header>
-                <div className="g-row g-row--between">
-                  <div className="g-row">
-                    <span style={sensorIconStyle}>
-                      <Mic size={22} strokeWidth={1.8} />
-                    </span>
-                    <div>
-                      <div>{micActive ? 'Listening' : 'Muted'}</div>
-                      <p className="g-sub" style={{ margin: 0 }}>
-                        {micActive ? 'Streaming to the hub speaker' : 'Microphone stream is stopped'}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    className="g-switch"
-                    type="button"
-                    aria-pressed={micActive}
-                    aria-label="Microphone"
-                    onClick={handleMicToggle}
-                    disabled={!hubDevice?.online}
-                  />
-                </div>
-              </section>
+              <VoiceBroadcastCard
+                deviceId={hubDevice?.device_id}
+                online={!!hubDevice?.online}
+                iconStyle={sensorIconStyle}
+              />
 
               <section className="g-pane g-card hub-a-audio">
                 <header>
