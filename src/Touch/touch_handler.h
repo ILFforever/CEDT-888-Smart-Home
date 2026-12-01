@@ -8,8 +8,5 @@
 void handleTouchInput();  // Main touch dispatcher for all screens
 void resetAlertsLoadedFlag();
 
-// External declarations for alert data
-extern Alert alerts[5];
-extern int selectedAlertIndex;
 
 #endif // TOUCH_HANDLER_H

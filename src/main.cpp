@@ -19,6 +19,11 @@
 #include "GUI/screen_manager.h"
 #include "Capacitive/cap_sensor_manager.h"
 #include "screen_definitions.h"
+#include "camera_view.h"
+#include "camera_stream.h"
+#include "audio_relay.h"
+#include "hub_data.h"
+#include "call_page.h"
 
 // ============================================================================
 // UART Pin Configuration
@@ -116,6 +121,21 @@ Task taskCheckMeshTimeout(1000, TASK_FOREVER, &checkMeshTimeout); // Check timeo
 Task taskCheckAmpTimeout(1000, TASK_FOREVER, &checkAmpTimeout);   // Check timeout every 1s
 Task taskRequestAmpStatus(2000, TASK_FOREVER, &requestAmpStatusTask); // Ask amp what it's playing every 2s
 Task taskReportAmpStatus(1000, TASK_FOREVER, &reportAmpStatusTask);   // Push changes to backend, keepalive every 30s
+
+// While the live doorbell view is on screen: no blocking doorbell-status HTTP poll on the UI loop.
+// The content tick stays at 100 ms like every other page (4 fps video fits in it).
+// Called from camera_view.cpp.
+void cameraViewLoopMode(bool active)
+{
+  if (active)
+  {
+    taskCheckDoorbell.disable();
+  }
+  else
+  {
+    taskCheckDoorbell.enable();
+  }
+}
 // ============================================================================
 // Setup and Main Loop
 // ============================================================================
@@ -145,6 +165,9 @@ void setup(void)
   lcd.init();
   lcd.setRotation(2); // 180-degree rotation
   Serial.println("Display ready!\n");
+  hubDataInit();      // background Backend fetches for the pages (rooms, alerts, history)
+  audioRelayInit();   // Hub-side WAV relay for the amp (idle until the Camera View opens)
+  cameraStreamInit(); // video session task on core 0 (idle until the Camera View opens)
 
   // Top bar sprite (800x40 = 64,000 bytes)
   topBar.setColorDepth(8);
@@ -385,6 +408,7 @@ void onDoorbellRing()
   doorbellRingTime = millis();
   contentNeedsUpdate = true; // Trigger content area update
   sendAmpCommand("play", "success");
+  callPageRing(); // Answer / Decline page; the camera opens only if someone answers (30 s)
 }
 
 // Callback: Called when face detection event received (triggered by MQTT)

@@ -12,6 +12,12 @@ struct DeviceStatus {
   int wifi_rssi;
   int free_heap;
   bool data_valid;
+  // From the Backend's doorbell status document
+  long long last_heartbeat_epoch; // UTC seconds of the doorbell's last heartbeat (0 = unknown)
+  unsigned long uptime_ms;
+  char ip_address[20];
+  bool camera_active;
+  bool mic_active;
 };
 
 // Initialize heartbeat module (WiFi must already be connected)
@@ -81,7 +87,8 @@ struct SensorData {
   // Sensor readings
   float temperature;
   float humidity;
-  float gas_level;
+  float gas_level;   // raw, uncalibrated sensor count (not shown in the UI)
+  float co_ppm;      // carbon monoxide in ppm (what the Frontend shows); NAN if the sensor has none
   float light_lux;
   float battery_voltage;
   int battery_percent;
@@ -106,7 +113,9 @@ bool fetchSensorData(const char* deviceId, SensorData* sensorData);
 // ============================================================================
 
 // Send command to doorbell camera (camera_start, camera_stop, start_preview)
-bool sendCameraCommand(const char* deviceId, const char* action);
+bool sendCameraCommand(const char* deviceId, const char* action, uint32_t timeoutMs = 10000);
+const char* getBackendUrl();
+const char* getHubApiToken();
 
 // Fetch camera snapshot from backend
 // Returns: true if successful, false otherwise

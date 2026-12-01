@@ -5,6 +5,18 @@
 HardwareSerial MeshSerial(1); // UART1
 HardwareSerial AmpSerial(2);  // UART2
 
+// Several tasks write to the amp (UI loop, MQTT callbacks, the camera session task on core 0),
+// so every line goes out under this mutex to keep the JSON lines from interleaving.
+static SemaphoreHandle_t ampTxMutex = xSemaphoreCreateMutex();
+static void ampWriteLine(const String &line)
+{
+  if (ampTxMutex && xSemaphoreTake(ampTxMutex, pdMS_TO_TICKS(200)))
+  {
+    AmpSerial.println(line);
+    xSemaphoreGive(ampTxMutex);
+  }
+}
+
 // Main Mesh ping-pong state
 uint32_t mesh_ping_counter = 0;
 unsigned long last_mesh_pong_time = 0;
@@ -192,7 +204,7 @@ void sendAmpPing()
   String output;
   serializeJson(doc, output);
 
-  AmpSerial.println(output);
+  ampWriteLine(output);
 }
 
 // Send command to Main Amp
@@ -204,7 +216,7 @@ void sendAmpCommand(const char *cmd, const char *url)
 
   String output;
   serializeJson(doc, output);
-  AmpSerial.println(output);
+  ampWriteLine(output);
 }
 
 // Ask Main Amp for its current playback state
@@ -215,7 +227,7 @@ void requestAmpStatus()
 
   String output;
   serializeJson(doc, output);
-  AmpSerial.println(output);
+  ampWriteLine(output);
 }
 
 // Handle UART response from Main Amp
