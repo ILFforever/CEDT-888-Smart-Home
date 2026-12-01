@@ -111,10 +111,16 @@ bool amp_disconnect_warning_sent = false;
 unsigned long Ready_led_on_time = 0;
 #define READY_LED_DURATION 1000
 
-// Face recognition timeout
+// Face recognition state. face_recognition_start_time is when the confirm
+// press asked for recognition (used for the latency stats only).
 unsigned long face_recognition_start_time = 0;
 bool face_recognition_active = false;
-#define FACE_RECOGNITION_TIMEOUT 10000 // 10 seconds
+
+// One timer for the whole face session: it starts when the Doorbell hold
+// turns the camera on (preview) and is NOT restarted by the confirm press.
+// When it runs out the camera stops, whether still previewing or recognizing.
+unsigned long camera_session_start_time = 0;
+#define CAMERA_SESSION_TIMEOUT 10000 // 10 seconds of camera per session
 
 // Dual button hold detection (for system reboot)
 bool both_buttons_hold_handled = false;
@@ -1653,8 +1659,9 @@ void updateButtonState(ButtonState &btn, int pin, const char *buttonName)
             delay(100);
             sendUARTCommand("resume_detection");
 
-            // Enter preview mode
+            // Enter preview mode and start the session timer
             preview_mode_active = true;
+            camera_session_start_time = millis();
             Serial.println("[BTN] Entered preview mode - waiting for second press to recognize");
           }
           else if (strcmp(buttonName, "Call") == 0)
@@ -1708,7 +1715,8 @@ void updateButtonState(ButtonState &btn, int pin, const char *buttonName)
             updateStatusMsg("Recognizing face...", true, "Standing By");
             sendUARTCommand("recognize_face");
 
-            // Start face recognition timeout timer
+            // Recognition runs inside the same session timer (not restarted);
+            // this timestamp is only for the latency stats.
             face_recognition_start_time = millis();
             face_recognition_active = true;
 
@@ -1732,8 +1740,17 @@ void updateButtonState(ButtonState &btn, int pin, const char *buttonName)
         }
         else if (strcmp(buttonName, "Call") == 0)
         {
-          // Call button pressed - toggle streaming to backend
-          if (!isStreaming)
+          // During a face session, Call ends it right away
+          if (preview_mode_active || face_recognition_active)
+          {
+            Serial.println("[BTN] Call pressed - ending face session, camera off");
+            sendUARTCommand("camera_control", "camera_stop");
+            preview_mode_active = false;
+            face_recognition_active = false;
+            updateStatusMsg("Camera off", true, "Standing By");
+          }
+          // Otherwise: toggle streaming to backend
+          else if (!isStreaming)
           {
             // Start streaming
             updateStatusMsg("Starting stream...", true, "Ready");
@@ -1845,15 +1862,25 @@ void checkTimers()
     Ready_led_on_time = 0;        // Stop the timer
   }
 
-  // Check face recognition timeout (10 seconds)
-  if (face_recognition_active && (millis() - face_recognition_start_time > FACE_RECOGNITION_TIMEOUT))
+  // One timer for the whole face session (preview + recognition): after
+  // CAMERA_SESSION_TIMEOUT the camera stops, however far the session got.
+  if ((preview_mode_active || face_recognition_active) &&
+      (millis() - camera_session_start_time > CAMERA_SESSION_TIMEOUT))
   {
-    Serial.println("[TIMEOUT] Face recognition timeout - no face detected in 10 seconds");
-    debugRecordTimeout();
-    updateStatusMsg("Recognition timeout", true, "Standing By");
+    if (face_recognition_active)
+    {
+      Serial.println("[TIMEOUT] Camera session ended - no face recognized in time");
+      debugRecordTimeout(); // counts as a failed recognition attempt
+      updateStatusMsg("Recognition timeout", true, "Standing By");
+    }
+    else
+    {
+      Serial.println("[TIMEOUT] Camera session ended - recognition was not started");
+      updateStatusMsg("Camera timed out", true, "Standing By");
+    }
     sendUARTCommand("camera_control", "camera_stop");
     face_recognition_active = false;
-    preview_mode_active = false; // Exit preview mode on timeout
+    preview_mode_active = false;
   }
 
   // Manage UI flow for upload/welcome screen (non-blocking)
