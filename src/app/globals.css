@@ -1009,6 +1009,16 @@ select {
 .g-alerts__info[open] > summary svg { transform: rotate(180deg); }
 .g-alerts__info > .g-list { margin-top: var(--s-2); }
 
+/* Room sensor details (Devices → Sensors). */
+.sensor-detail__status { display: flex; align-items: center; gap: 7px; }
+.sensor-detail__safety { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sensor-detail__none { margin: 8px 0 0; font-size: 14px; color: var(--ink-3); }
+.sensor-detail__comfort { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.sensor-detail__tech > .g-info { margin-top: var(--s-4); }
+.sensor-detail__tech > summary { cursor: pointer; padding: 4px 0; }
+.sensor-detail .g-label > svg { vertical-align: -2px; margin-right: 4px; }
+@media (max-width: 520px) { .sensor-detail__comfort { grid-template-columns: 1fr; } }
+
 .g-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s-4) var(--s-5); }
 .g-info div { min-width: 0; }
 .g-info dt { font-size: 11px; font-weight: 600; letter-spacing: .075em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 3px; }

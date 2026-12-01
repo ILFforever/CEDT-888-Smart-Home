@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Cpu, Droplet, Radio, Thermometer, Wind, Zap } from 'lucide-react';
+import { BatteryMedium, ChevronDown, Cpu, Droplet, Radio, Sun, Thermometer, Wind } from 'lucide-react';
+import { deviceLabel, labelForId } from '@/utils/deviceNames';
 import type { DevicesStatus, Device } from '@/types/dashboard';
 import { relativeTime } from '@/utils/time';
 import { batteryLabel, batteryText } from '@/utils/battery';
@@ -348,44 +349,127 @@ export function SystemStatusCard({ devicesStatus, isExpanded = false, viewMode: 
         <ModalPortal>
           <div className={sensorModal.className} role="dialog" aria-modal="true" aria-labelledby="sensor-details-title" onClick={() => setSelectedSensor(null)}>
             <div className="g-pane g-modal__card" onClick={(event) => event.stopPropagation()}>
-              <div className="g-modal__head">
-                <div>
-                  <h2 id="sensor-details-title">{shownSensor.name || 'Sensor details'}</h2>
-                  <p>{shownSensor.device_id || 'N/A'} · {shownSensor.online ? 'online' : 'offline'}</p>
-                </div>
-                <button className="g-icon-btn" onClick={() => setSelectedSensor(null)} aria-label="Close">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
+              {/* Resident first: which room, is it reporting, is the air safe, is
+                  the room comfortable, does the battery need charging. The
+                  board's internals — id, boot count, sample count, the raw gas
+                  value — fold away under Technical details. The raw gas value
+                  used to lead the readings labelled "991 ppm"; it is an
+                  uncalibrated sensor level, and the real CO ppm was missing. */}
+              {(() => {
+                const sd = shownSensor.sensor_data ?? {};
+                const live = shownSensor.online;
+                const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+                const co = num(sd.co_ppm);
+                const temp = num(sd.temperature);
+                const hum = num(sd.humidity);
+                const lux = num(sd.light_lux);
+                const battery = num(getBatteryPercent(shownSensor));
+                const volts = num(sd.battery_voltage);
+                const gas = num(sd.gas_level);
+                // Same lines as the dashboard's gas card.
+                const coState = co === null ? null : co > 150 ? 'danger' : co > 100 ? 'warning' : 'safe';
+                /* An offline or missing value says so in words. A dash in the
+                   large thin metric face rendered as a bare line beside its unit. */
+                const metric = (v: number | null, unit: React.ReactNode, digits = 1) =>
+                  live && v !== null ? (
+                    <div className="g-metric-sm g-num">{v.toFixed(digits)}<small>{unit}</small></div>
+                  ) : (
+                    <p className="sensor-detail__none">No reading</p>
+                  );
+                const batteryTone = battery === null ? '' : battery <= 10 ? 'is-crit' : battery <= 25 ? 'is-warn' : '';
 
-              <dl className="g-info">
-                <div><dt>Connection</dt><dd>{shownSensor.online ? 'Online' : 'Offline'}</dd></div>
-                <div><dt>Device type</dt><dd>{shownSensor.sensor_data?.device_type || shownSensor.type || '-'}</dd></div>
-                <div><dt>Last updated</dt><dd>{formatTimestamp(shownSensor.last_seen)}</dd></div>
-                <div><dt>Battery</dt><dd>{shownSensor.online && getBatteryPercent(shownSensor) !== undefined ? `${getBatteryPercent(shownSensor)}%` : '-'}</dd></div>
-                <div><dt>Voltage</dt><dd>{shownSensor.online && shownSensor.sensor_data?.battery_voltage ? `${shownSensor.sensor_data.battery_voltage.toFixed(2)}V` : '-'}</dd></div>
-                <div><dt>Boot count</dt><dd>{shownSensor.online ? shownSensor.sensor_data?.boot_count ?? '-' : '-'}</dd></div>
-                <div><dt>Forwarded by</dt><dd>{shownSensor.online ? shownSensor.sensor_data?.forwarded_by || '-' : '-'}</dd></div>
-                <div><dt>Alert state</dt><dd>{shownSensor.online ? shownSensor.sensor_data?.alert ? 'Active' : 'Normal' : '-'}</dd></div>
-                <div><dt>Sample count</dt><dd>{shownSensor.online ? shownSensor.sensor_data?.sample_count ?? '-' : '-'}</dd></div>
-              </dl>
+                return (
+                  <>
+                    <div className="g-modal__head">
+                      <div>
+                        <h2 id="sensor-details-title">{deviceLabel(shownSensor)}</h2>
+                        <p className="sensor-detail__status">
+                          <span className={`g-dot g-dot--${live ? 'ok' : 'off'}`} aria-hidden="true" />
+                          {live
+                            ? `Reporting · updated ${formatTimestamp(shownSensor.last_seen)}`
+                            : `Not reporting · last seen ${formatTimestamp(shownSensor.last_seen)}`}
+                        </p>
+                      </div>
+                      <button className="g-icon-btn" onClick={() => setSelectedSensor(null)} aria-label="Close">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
 
-              <div className="g-grid g-grid--2" style={{ marginTop: 'var(--s-5)' }}>
-                {shownSensor.sensor_data?.temperature !== undefined && (
-                  <div className="g-tile"><p className="g-label"><Thermometer size={14} /> Temperature</p><div className="g-metric-sm g-num">{shownSensor.online ? shownSensor.sensor_data.temperature.toFixed(1) : '-'}<small>&deg;C</small></div></div>
-                )}
-                {shownSensor.sensor_data?.humidity !== undefined && (
-                  <div className="g-tile"><p className="g-label"><Droplet size={14} /> Humidity</p><div className="g-metric-sm g-num">{shownSensor.online ? shownSensor.sensor_data.humidity.toFixed(1) : '-'}<small>%</small></div></div>
-                )}
-                {shownSensor.sensor_data?.gas_level !== undefined && (
-                  <div className="g-tile"><p className="g-label"><Wind size={14} /> Gas</p><div className="g-metric-sm g-num">{shownSensor.online ? shownSensor.sensor_data.gas_level : '-'}<small>ppm</small></div></div>
-                )}
-                {shownSensor.sensor_data?.light_lux !== undefined && (
-                  <div className="g-tile"><p className="g-label"><Zap size={14} /> Light</p><div className="g-metric-sm g-num">{shownSensor.online ? shownSensor.sensor_data.light_lux.toFixed(0) : '-'}<small>lux</small></div></div>
-                )}
-              </div>
+                    <div className="g-stack sensor-detail">
+                      {!live && (
+                        <div className="g-notice g-notice--wait" role="status">
+                          <span>
+                            This sensor has stopped reporting, so it shows no readings rather than old ones. They come
+                            back when it reconnects through the hub.
+                          </span>
+                        </div>
+                      )}
+
+                      {co !== null && (
+                        <div className="g-tile sensor-detail__safety">
+                          <div>
+                            <p className="g-label"><Wind size={14} aria-hidden="true" /> Carbon monoxide</p>
+                            {metric(co, 'ppm', 0)}
+                          </div>
+                          {live && coState && (
+                            <span className={`g-chip ${coState === 'safe' ? 'g-chip--ok' : coState === 'warning' ? 'g-chip--warn' : 'g-chip--crit'}`}>
+                              {coState === 'safe' ? 'Safe' : coState === 'warning' ? 'Above normal' : 'Dangerous'}
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="sensor-detail__comfort">
+                        <div className="g-tile">
+                          <p className="g-label"><Thermometer size={14} aria-hidden="true" /> Temperature</p>
+                          {metric(temp, <>&deg;C</>)}
+                        </div>
+                        <div className="g-tile">
+                          <p className="g-label"><Droplet size={14} aria-hidden="true" /> Humidity</p>
+                          {metric(hum, '%', 0)}
+                        </div>
+                        <div className="g-tile">
+                          <p className="g-label"><Sun size={14} aria-hidden="true" /> Light</p>
+                          {metric(lux, 'lux', lux !== null && lux < 10 ? 1 : 0)}
+                        </div>
+                      </div>
+
+                      {battery !== null && (
+                        <div className="g-tile">
+                          <div className="g-meter-row">
+                            <span className="g-label" style={{ margin: 0 }}><BatteryMedium size={14} aria-hidden="true" /> Battery</span>
+                            <b className={live && batteryTone ? batteryTone : undefined}>
+                              {live ? `${battery.toFixed(0)}%` : <span className="g-dim" style={{ fontWeight: 400 }}>No reading</span>}
+                              {live && volts !== null && <span className="g-dim" style={{ fontWeight: 400 }}> · {volts.toFixed(2)} V</span>}
+                            </b>
+                          </div>
+                          <div className="g-meter">
+                            {live && <i className={batteryTone} style={{ width: `${Math.max(0, Math.min(100, battery))}%` }} />}
+                          </div>
+                        </div>
+                      )}
+
+                      <details className="g-alerts__info sensor-detail__tech">
+                        <summary>
+                          <span className="g-label" style={{ margin: 0 }}>Technical details</span>
+                          <ChevronDown size={16} aria-hidden="true" />
+                        </summary>
+                        <dl className="g-info">
+                          <div><dt>Device id</dt><dd>{shownSensor.device_id}</dd></div>
+                          <div><dt>Type</dt><dd>{sd.device_type || shownSensor.type || '—'}</dd></div>
+                          <div><dt>Reports through</dt><dd>{sd.forwarded_by ? labelForId(sd.forwarded_by) : '—'}</dd></div>
+                          <div><dt>Readings averaged</dt><dd>{sd.sample_count != null ? `${sd.sample_count} samples` : '—'}</dd></div>
+                          <div><dt>Gas sensor level</dt><dd>{gas !== null ? `${gas.toFixed(0)} (raw)` : '—'}</dd></div>
+                          <div><dt>Boot count</dt><dd>{sd.boot_count ?? '—'}</dd></div>
+                          <div><dt>Sensor alert flag</dt><dd>{sd.alert == null ? '—' : sd.alert ? 'On' : 'Off'}</dd></div>
+                        </dl>
+                      </details>
+                    </div>
+                  </>
+                );
+              })()}
 
               <div className="g-modal__foot">
                 <button className="g-btn g-btn--primary" onClick={() => setSelectedSensor(null)}>Done</button>
