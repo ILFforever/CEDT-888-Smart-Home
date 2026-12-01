@@ -31,6 +31,8 @@ export type ActionProposal = AssistantAction & { id: string };
 export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
+  /** When the message was written (epoch ms), so old answers can be marked as old. */
+  at?: number;
 }
 
 /** Newline-delimited JSON events streamed from /api/chat. */

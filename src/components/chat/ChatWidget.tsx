@@ -110,7 +110,7 @@ function toTurns(messages: Message[], cards: Record<string, CardState>): ChatTur
       for (const a of m.actions) {
         content += `\n\n[Button shown: ${actionCopy(a).title}; ${cardOutcome(cards[a.id])}.]`;
       }
-      return { role: m.role, content: content.trim() };
+      return { role: m.role, content: content.trim(), at: m.at };
     })
     .slice(-CHAT_LIMITS.maxTurns);
 }

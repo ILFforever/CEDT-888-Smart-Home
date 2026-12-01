@@ -21,6 +21,8 @@ export interface ToolContext {
   token: string;
   user: SignedInUser;
   signal?: AbortSignal;
+  /** Device list shared by the lookups of one request (see listDevices). */
+  devices?: { at: number; list: Promise<RawDevice[]> };
 }
 
 export interface ToolResult {
@@ -67,9 +69,23 @@ interface RawDevice {
   sensor_data?: Record<string, any> | null;
 }
 
+/* The snapshot runs five lookups at once and most of them start from the
+   device list, so one request shares a single fetch of it. Only for a few
+   seconds: a re-check later in the same answer fetches it again. */
+const DEVICE_LIST_TTL_MS = 5000;
+
 async function listDevices(ctx: ToolContext): Promise<RawDevice[]> {
-  const res = await backendGet<{ devices?: RawDevice[] }>('/devices/status/all', ctx.token, { signal: ctx.signal });
-  return Array.isArray(res?.devices) ? res.devices : [];
+  if (!ctx.devices || Date.now() - ctx.devices.at > DEVICE_LIST_TTL_MS) {
+    const list = backendGet<{ devices?: RawDevice[] }>('/devices/status/all', ctx.token, { signal: ctx.signal }).then(
+      res => (Array.isArray(res?.devices) ? res.devices : []),
+    );
+    const entry = { at: Date.now(), list };
+    ctx.devices = entry;
+    list.catch(() => {
+      if (ctx.devices === entry) ctx.devices = undefined;
+    });
+  }
+  return ctx.devices.list;
 }
 
 const isLock = (id: string) => id.startsWith('dl_');
@@ -610,4 +626,30 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
       },
     };
   }
+}
+
+/**
+ * The state of the whole home, read fresh for every message.
+ *
+ * Earlier answers in a conversation go stale — a door gets unlocked from the
+ * dashboard, a sensor drops offline, an alert arrives — and a model happily
+ * answers "still locked" from its own last reply instead of looking. So the
+ * route takes this snapshot before every answer and puts it in front of the
+ * model as the current truth. The tools remain for anything it leaves out
+ * (history, activity, faces, older or filtered alerts) and for re-checks.
+ *
+ * Each part fails on its own: a lookup that errors appears as an error
+ * entry and the rest of the snapshot still arrives.
+ */
+export async function homeSnapshot(ctx: ToolContext): Promise<Record<string, unknown>> {
+  const part = (name: string, args: Record<string, unknown> = {}) =>
+    runTool(name, JSON.stringify(args), ctx).then(r => r.content);
+  const [devices, conditions, locks, unreadAlerts, visitors] = await Promise.all([
+    part('get_home_overview'),
+    part('get_room_conditions'),
+    part('get_door_locks'),
+    part('get_alerts', { unread_only: true, limit: 10 }),
+    part('get_doorbell_visitors', { limit: 3 }),
+  ]);
+  return { devices, conditions, locks, unread_alerts: unreadAlerts, recent_doorbell_visitors: visitors };
 }

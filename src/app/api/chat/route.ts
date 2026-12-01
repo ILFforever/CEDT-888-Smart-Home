@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { BackendError, verifyUser } from '@/lib/assistant/backend';
+import { BackendError, verifyUser, when } from '@/lib/assistant/backend';
 import { LlmError, llmConfig, streamRound, type LlmMessage } from '@/lib/assistant/llm';
 import { systemPrompt } from '@/lib/assistant/prompt';
-import { runTool, statusFor, toolSchemas } from '@/lib/assistant/tools';
+import { homeSnapshot, runTool, statusFor, toolSchemas } from '@/lib/assistant/tools';
 import { CHAT_LIMITS, type ChatErrorCode, type ChatStreamEvent, type ChatTurn } from '@/lib/assistant/types';
 
 /**
@@ -51,7 +51,8 @@ function parseTurns(body: any): ChatTurn[] | null {
   for (const m of body.messages) {
     if (!m || (m.role !== 'user' && m.role !== 'assistant') || typeof m.content !== 'string') return null;
     const content = m.content.slice(0, CHAT_LIMITS.maxChars).trim();
-    if (content) turns.push({ role: m.role, content });
+    const at = typeof m.at === 'number' && Number.isFinite(m.at) ? m.at : undefined;
+    if (content) turns.push({ role: m.role, content, at });
   }
   const trimmed = turns.slice(-CHAT_LIMITS.maxTurns);
   while (trimmed.length && trimmed[0].role !== 'user') trimmed.shift();
@@ -102,11 +103,30 @@ export async function POST(req: Request) {
         }
       };
 
-      const messages: LlmMessage[] = [{ role: 'system', content: systemPrompt(user) }, ...turns];
       const tools = toolSchemas(user);
-      const ctx = { token, user, signal };
+      const ctx: Parameters<typeof runTool>[2] = { token, user, signal };
+
+      /* Earlier answers carry the time they were given, so the model can see
+         they describe the home as it was, not as it is. */
+      const history: LlmMessage[] = turns.map(t => {
+        const stamp = t.role === 'assistant' && t.at ? when(t.at) : null;
+        return {
+          role: t.role,
+          content: stamp ? `${t.content}\n\n[Answered ${stamp}. The home may have changed since.]` : t.content,
+        };
+      });
 
       try {
+        send({ t: 'status', text: 'Checking your home' });
+        let snapshot: Record<string, unknown> | null = null;
+        try {
+          snapshot = await homeSnapshot(ctx);
+        } catch (e) {
+          if (signal.aborted || (e instanceof BackendError && e.status === 401)) throw e;
+          console.error('[chat] snapshot failed:', e);
+        }
+        const messages: LlmMessage[] = [{ role: 'system', content: systemPrompt(user, snapshot) }, ...history];
+
         let answered = false;
         for (let round = 0; round < MAX_ROUNDS && !answered; round++) {
           const lastRound = round === MAX_ROUNDS - 1;
