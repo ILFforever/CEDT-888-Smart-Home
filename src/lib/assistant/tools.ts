@@ -345,7 +345,8 @@ const TOOLS: ToolDef[] = [
         timeoutMs: 12000,
       });
       const readings: any[] = Array.isArray(r?.readings) ? r.readings : [];
-      const metrics = ['temperature', 'humidity', 'co_ppm', 'gas_level', 'light_lux', 'battery_percent', 'pm25', 'aqi'];
+      // The hub's history stores PM2.5 as pm2_5 (its live reading calls it pm25).
+      const metrics = ['temperature', 'humidity', 'co_ppm', 'gas_level', 'light_lux', 'battery_percent', 'pm2_5', 'pm25', 'pm10', 'aqi'];
       const summary: Record<string, unknown> = {};
       for (const m of metrics) {
         const vals = readings.map(x => x?.[m]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));

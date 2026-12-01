@@ -9,17 +9,20 @@ import { ModalPortal } from '@/components/glass/ModalPortal';
 import { useModalTransition } from '@/components/glass/useModalTransition';
 import { AlertsCard } from '@/components/dashboard/AlertsCard';
 import { TemperatureCard } from '@/components/dashboard/TemperatureCard';
-import { GasReadingsCard } from '@/components/dashboard/GasReadingsCard';
+import { GasReadingsCard, type HubAirReading } from '@/components/dashboard/GasReadingsCard';
 import { DoorCard } from '@/components/dashboard/DoorCard';
 import { AdminManagementCard } from '@/components/dashboard/AdminManagementCard';
 import { NfcManagementCard } from '@/components/dashboard/NfcManagementCard';
 import { SystemStatusCard } from '@/components/dashboard/SystemStatusCard';
 import { MusicBroadcastCard } from '@/components/dashboard/MusicBroadcastCard';
 import {
+  findHubDevice,
   getAllDevices,
   getAlerts,
   getGasReadingsForDashboard,
-  getLockStatus
+  getHubSensors,
+  getLockStatus,
+  getSensorReadings,
 } from '@/services/devices.service';
 import type { DevicesStatus, GasReading, Alert } from '@/types/dashboard';
 import { getAlertTitle } from '@/utils/alertText';
@@ -49,6 +52,7 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const [devicesStatus, setDevicesStatus] = useState<DevicesStatus | null>(null);
   const [gasReadings, setGasReadings] = useState<GasReading[]>([]);
+  const [hubAir, setHubAir] = useState<HubAirReading | null | undefined>(undefined);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
@@ -70,10 +74,36 @@ export default function DashboardPage() {
     }
   };
 
+  /* PM2.5 comes from the hub, the only board with a particle sensor. The
+     live reading names it `pm25`; the stored history names it `pm2_5`. */
+  const fetchHubAir = async (devices: DevicesStatus | undefined) => {
+    const hub = devices ? findHubDevice(devices.devices) : null;
+    if (!hub) {
+      setHubAir(null);
+      return;
+    }
+    const base = { name: deviceLabel(hub), online: !!hub.online, last_seen: hub.last_seen ?? null };
+    if (!hub.online) {
+      setHubAir({ ...base, pm25: null, pm10: null, aqi: null, history: [] });
+      return;
+    }
+    const [now, readings] = await Promise.all([getHubSensors(hub.device_id), getSensorReadings(hub.device_id, 24)]);
+    const live = (now?.sensors ?? {}) as Record<string, unknown>;
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const history = (readings?.readings ?? [])
+      .map(r => {
+        const row = r as unknown as Record<string, unknown>;
+        return num(row.pm2_5 ?? row.pm25);
+      })
+      .filter((v): v is number => v !== null);
+    setHubAir({ ...base, pm25: num(live.pm25 ?? live.pm2_5), pm10: num(live.pm10), aqi: num(live.aqi), history });
+  };
+
   const fetchGasReadings = async () => {
     try {
-      const gasData = await getGasReadingsForDashboard();
+      const [gasData, devices] = await Promise.all([getGasReadingsForDashboard(), getAllDevices()]);
       setGasReadings(gasData);
+      await fetchHubAir(devices);
     } catch (error) {
       console.error('Error loading gas readings:', error);
     }
@@ -109,6 +139,8 @@ export default function DashboardPage() {
         getGasReadingsForDashboard()
           .then(setGasReadings)
           .catch(e => console.error('Error loading gas readings:', e)),
+
+        fetchHubAir(devices).catch(e => console.error('Error loading hub air quality:', e)),
 
         fetchAlerts(),
 
@@ -602,7 +634,7 @@ export default function DashboardPage() {
               onKeyDown={(event) => handleCardKey(event, 'gas')}
               onClick={() => openExpandedCard('gas')}
             >
-              <GasReadingsCard gasReadings={gasReadings} onRefresh={fetchGasReadings} />
+              <GasReadingsCard gasReadings={gasReadings} hubAir={hubAir} onRefresh={fetchGasReadings} />
             </section>
 
             <section
