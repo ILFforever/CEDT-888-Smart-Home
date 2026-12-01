@@ -8,9 +8,79 @@ const MQTT_TOPICS = {
   FACE_DETECTION: 'smarthome/face/detection',
   HUB_STATUS: 'smarthome/hub/status',
   DEVICE_COMMAND: 'smarthome/device/{device_id}/command', // Template for device-specific commands
+  SENSORS: 'smarthome/sensors/+', // Sensor telemetry from the hub: smarthome/sensors/<device_id>
 };
 
 let mqttClient = null;
+let subscriberClient = null;
+
+/**
+ * Subscribe to sensor telemetry and hand each authenticated reading to
+ * `onSensorReading(body, 'mqtt')` (controllers/devices.processRoomSensorData).
+ *
+ * Message (JSON, published by Main_lcd to smarthome/sensors/<device_id>):
+ *   { device_id, device_type, timestamp, forwarded_by, data: {...}, api_token }
+ * The topic id must match device_id, and api_token must match the device in
+ * Firestore - the same check middleware/deviceAuth.js does for HTTP.
+ * Uses its own auto-reconnecting client, separate from the publish client.
+ */
+const initMQTTSubscriber = (onSensorReading) => {
+  const { getFirestore } = require('./firebase');
+  const stats = { received: 0, stored: 0, rejected: 0 };
+
+  subscriberClient = mqtt.connect(MQTT_BROKER, {
+    clientId: `backend_sub_${Math.random().toString(16).substr(2, 8)}`,
+    clean: true,
+    connectTimeout: 4000,
+    reconnectPeriod: 5000,
+  });
+
+  subscriberClient.on('connect', () => {
+    subscriberClient.subscribe(MQTT_TOPICS.SENSORS, { qos: 0 }, (err) => {
+      if (err) console.error('[MQTT-SUB] ✗ Subscribe failed:', err.message);
+      else console.log(`[MQTT-SUB] ✓ Subscribed to ${MQTT_TOPICS.SENSORS}`);
+    });
+  });
+  subscriberClient.on('error', (err) => console.error('[MQTT-SUB] ✗ Error:', err.message));
+
+  subscriberClient.on('message', async (topic, message) => {
+    stats.received++;
+    let body;
+    try {
+      body = JSON.parse(message.toString());
+    } catch {
+      stats.rejected++;
+      return console.warn(`[MQTT-SUB] ✗ Bad JSON on ${topic}`);
+    }
+
+    const topicDeviceId = topic.split('/')[2];
+    const { device_id, api_token, data } = body || {};
+    if (!device_id || !data || typeof data !== 'object' || device_id !== topicDeviceId) {
+      stats.rejected++;
+      return console.warn(`[MQTT-SUB] ✗ Missing fields or topic/device_id mismatch on ${topic}`);
+    }
+
+    try {
+      const deviceDoc = await getFirestore().collection('devices').doc(device_id).get();
+      const device = deviceDoc.exists ? deviceDoc.data() : null;
+      if (!device || !api_token || device.api_token !== api_token || device.disabled === true) {
+        stats.rejected++;
+        return console.warn(`[MQTT-SUB] ✗ Rejected ${device_id} (unknown device, bad token or disabled)`);
+      }
+
+      delete body.api_token;
+      await onSensorReading(body, 'mqtt');
+      stats.stored++;
+      if (stats.stored % 20 === 1) {
+        console.log(`[MQTT-SUB] ✓ ${device_id} stored (received ${stats.received}, stored ${stats.stored}, rejected ${stats.rejected})`);
+      }
+    } catch (err) {
+      console.error(`[MQTT-SUB] ✗ Failed to store ${device_id}:`, err.message);
+    }
+  });
+
+  return subscriberClient;
+};
 
 /**
  * Initialize MQTT client (publish-only, no subscription)
@@ -158,6 +228,7 @@ const publishDeviceCommand = async (deviceId, commandId) => {
 
 module.exports = {
   initMQTT,
+  initMQTTSubscriber,
   publishMQTT,
   publishFaceDetection,
   publishHubCommand,

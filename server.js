@@ -3,7 +3,8 @@ const dotenv = require('dotenv');
 const cookieParser = require('cookie-parser');
 const connectDB = require('./config/db');
 const { initializeFirebase } = require('./config/firebase');
-const { initMQTT } = require('./config/mqtt');
+const { initMQTT, initMQTTSubscriber } = require('./config/mqtt');
+const { processRoomSensorData } = require('./controllers/devices');
 const { initInflux, closeInflux } = require('./config/influx');
 const enforceHttpsExceptIoT = require('./middleware/httpsEnforcement');
 const cors = require('cors');
@@ -59,8 +60,12 @@ const start = () => {
   // Initialize Firebase
   initializeFirebase();
 
-  // Initialize MQTT client (publish-only)
+  // Initialize MQTT client (publishes events/commands)
   initMQTT();
+
+  // Sensor telemetry arrives over MQTT (smarthome/sensors/<device_id>) and is
+  // stored the same way as the HTTP /sensor-data route
+  initMQTTSubscriber(processRoomSensorData);
 
   // Initialize InfluxDB time-series store (no-op if INFLUX_* env vars are unset)
   initInflux();

@@ -450,7 +450,7 @@ const handleSensorData = async (req, res) => {
 // ============================================================================
 const handleRoomSensorData = async (req, res) => {
   try {
-    const { device_id, device_type, data, timestamp, forwarded_by } = req.body;
+    const { device_id, data } = req.body;
 
     if (!device_id || !data) {
       return res.status(400).json({
@@ -459,6 +459,27 @@ const handleRoomSensorData = async (req, res) => {
       });
     }
 
+    const shouldWrite = await processRoomSensorData(req.body, 'http');
+
+    res.json({
+      status: 'ok',
+      message: 'Sensor data received',
+      written: shouldWrite
+    });
+
+  } catch (error) {
+    console.error('[RoomSensor] Error:', error);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
+// ============================================================================
+// Store one sensor reading (Firestore current + history, InfluxDB, threshold
+// alerts). Shared by the HTTP route above and the MQTT subscriber
+// (smarthome/sensors/<device_id>, see config/mqtt.js). The caller must have
+// authenticated the device already.
+// ============================================================================
+const processRoomSensorData = async ({ device_id, device_type, data, timestamp, forwarded_by }, via = 'http') => {
     // Convert timestamp from seconds to milliseconds if needed
     // ESP32 sends Unix timestamp in seconds, JavaScript Date needs milliseconds
     let timestampMs = timestamp || Date.now();
@@ -489,6 +510,7 @@ const handleRoomSensorData = async (req, res) => {
       ...data,
       device_type: device_type || 'environmental_sensor',
       forwarded_by: forwarded_by || 'unknown',
+      received_via: via, // 'mqtt' or 'http'
       timestamp: admin.firestore.Timestamp.fromDate(new Date(timestampMs)),
       last_updated: admin.firestore.FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -505,16 +527,7 @@ const handleRoomSensorData = async (req, res) => {
     // Check thresholds and send alerts if exceeded
     await checkThresholdsAndAlert(device_id, data);
 
-    res.json({
-      status: 'ok',
-      message: 'Sensor data received',
-      written: shouldWrite
-    });
-
-  } catch (error) {
-    console.error('[RoomSensor] Error:', error);
-    res.status(500).json({ status: 'error', message: error.message });
-  }
+    return shouldWrite;
 };
 
 // ============================================================================
@@ -3679,6 +3692,7 @@ module.exports = {
   getAllDevicesStatus,
   handleSensorData,
   handleRoomSensorData,
+  processRoomSensorData,
   queueCommand,
   getDeviceHistory,
   handleDoorbellRing,
