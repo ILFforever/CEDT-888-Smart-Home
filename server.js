@@ -12,18 +12,6 @@ const { initWebSocketServer } = require('./services/websocketStream');
 // Load env vars
 dotenv.config();
 
-// Connect to database
-connectDB();
-
-// Initialize Firebase
-initializeFirebase();
-
-// Initialize MQTT client (publish-only)
-initMQTT();
-
-// Initialize InfluxDB time-series store (no-op if INFLUX_* env vars are unset)
-initInflux();
-
 const app = express();
 
 app.use(cors({
@@ -60,37 +48,54 @@ app.get('/info', (req, res) => {
   res.send('Arduino-888-SmartHome is running!');
 });
 
-const PORT = process.env.PORT || 5000;
+// Connect external services and start listening. Only runs when this file is
+// executed directly (node server.js); tests import `app` without side effects.
+const start = () => {
+  // Connect to database
+  connectDB();
 
-const server = app.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-});
+  // Initialize Firebase
+  initializeFirebase();
 
-// Initialize WebSocket server for device streaming
-initWebSocketServer(server);
+  // Initialize MQTT client (publish-only)
+  initMQTT();
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (err, promise) => {
-  console.log(`Error: ${err.message}`);
-  // Close server & exit process
-  server.close(() => process.exit(1));
-});
+  // Initialize InfluxDB time-series store (no-op if INFLUX_* env vars are unset)
+  initInflux();
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully...');
-  server.close(async () => {
-    await closeInflux();
-    console.log('Server closed');
-    process.exit(0);
+  const PORT = process.env.PORT || 5000;
+
+  const server = app.listen(PORT, () => {
+    console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   });
-});
 
-process.on('SIGINT', () => {
-  console.log('SIGINT received, shutting down gracefully...');
-  server.close(async () => {
-    await closeInflux();
-    console.log('Server closed');
-    process.exit(0);
+  // Initialize WebSocket server for device streaming
+  initWebSocketServer(server);
+
+  // Handle unhandled promise rejections
+  process.on('unhandledRejection', (err, promise) => {
+    console.log(`Error: ${err.message}`);
+    // Close server & exit process
+    server.close(() => process.exit(1));
   });
-});
+
+  // Graceful shutdown
+  const shutdown = (signal) => {
+    console.log(`${signal} received, shutting down gracefully...`);
+    server.close(async () => {
+      await closeInflux();
+      console.log('Server closed');
+      process.exit(0);
+    });
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
+  return server;
+};
+
+if (require.main === module) {
+  start();
+}
+
+module.exports = app;

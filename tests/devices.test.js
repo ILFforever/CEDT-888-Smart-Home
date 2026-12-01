@@ -5,9 +5,8 @@ const crypto = require('crypto');
 
 // Mock Firebase
 jest.mock('../config/firebase');
-jest.mock('../config/mqtt', () => ({
-  publishFaceDetection: jest.fn()
-}));
+// Automock: every export (initMQTT, publishDeviceCommand, ...) becomes a jest.fn()
+jest.mock('../config/mqtt');
 
 describe('Device Controller Tests', () => {
   let db;
