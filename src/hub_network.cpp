@@ -1,5 +1,6 @@
 #include "hub_network.h"
 #include "uart_slaves.h"
+#include "mqtt_client.h"
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
@@ -655,12 +656,28 @@ void sendMeshSensorData(const char* jsonData) {
     String jsonString;
     serializeJson(doc, jsonString);
 
+    // Prefer MQTT (smarthome/sensors/<device_id>); the backend subscribes and
+    // stores it like the HTTP route. The device's token travels in the message
+    // because MQTT has no Authorization header. HTTP below is only the fallback.
+    {
+      const char* mqttToken = (meshNodeToken && strlen(meshNodeToken) > 0) ? meshNodeToken : HUB_API_TOKEN;
+      doc["api_token"] = mqttToken;
+      String mqttJson;
+      serializeJson(doc, mqttJson);
+      if (publishSensorReading(deviceId, mqttJson)) {
+        Serial.printf("[MeshData] ✓ %s published via MQTT\n", deviceId);
+        http.end();
+        return;
+      }
+      Serial.printf("[MeshData] MQTT unavailable - %s via HTTP\n", deviceId);
+    }
+
     // Send POST
     int httpResponseCode = http.POST(jsonString);
 
     if (httpResponseCode > 0) {
       if (httpResponseCode == 200) {
-        Serial.printf("[MeshData] ✓ %s forwarded\n", deviceId);
+        Serial.printf("[MeshData] ✓ %s forwarded (HTTP)\n", deviceId);
       } else {
         Serial.printf("[MeshData] ✗ %s failed (code: %d)\n", deviceId, httpResponseCode);
       }
