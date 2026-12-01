@@ -55,7 +55,7 @@ const char* WIFI_PASSWORD = "19283746";
 // ============================================================================
 // Base URL for backend API (ends at /api/v1)
 // Example: "http://192.168.1.100:3000/api/v1"
-const char* BACKEND_URL = "https://embedded-smarthome.fly.dev/api/v1";
+const char* BACKEND_URL = "https://arduino-888.duckdns.org/api/v1";
 
 // ============================================================================
 // GPIO PIN CONFIGURATION

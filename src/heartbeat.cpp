@@ -15,7 +15,7 @@
  *
  * @param deviceId Device identifier (e.g., "dl_001")
  * @param deviceToken API token for authentication
- * @param backendUrl Full heartbeat endpoint URL (e.g., "https://embedded-smarthome.fly.dev/api/v1/devices/heartbeat")
+ * @param backendUrl Full heartbeat endpoint URL (e.g., "https://arduino-888.duckdns.org/api/v1/devices/heartbeat")
  * @param deviceType Device type (e.g., "actuator")
  * @return true if heartbeat was sent successfully, false otherwise
  */
