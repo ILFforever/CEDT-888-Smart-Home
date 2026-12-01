@@ -265,6 +265,25 @@ NEXT_PUBLIC_API_URL=http://localhost:5000        # local backend
 NEXT_PUBLIC_API_URL=https://embedded-smarthome.fly.dev  # hosted backend
 ```
 
+### Home Assistant Chat
+
+Every signed-in page has a chat launcher in the bottom-right corner. Residents can ask about their home in English or Thai ("Are the doors locked?", "Who came to the door today?", "Has the kitchen been getting warmer?"), and the assistant answers from live data.
+
+- **Model:** `qwen3.5` on the department DGX LLM gateway (OpenAI-compatible LiteLLM proxy).
+- **Where it runs:** `src/app/api/chat/route.ts`, a server route. The gateway key never reaches the browser.
+- **What it can see:** read-only backend lookups made with the *signed-in user's own token* (`src/lib/assistant/tools.ts`), so it sees exactly what that account may see. The account list tool is only offered to admins.
+- **What it can do:** nothing on its own. When asked to lock or unlock doors, mark alerts read, stop the music or change the volume, it shows an action card. The action runs in the browser, with the same service calls as the dashboard buttons, only when the user presses the card's button.
+
+Server-side environment variables (set them in Vercel → Project → Settings → Environment Variables, or in `.env.local` for local dev — never with a `NEXT_PUBLIC_` prefix):
+
+```
+LLM_API_KEY=sk-...                        # gateway virtual key (required)
+LLM_BASE_URL=https://llm.nattee.net/v1    # optional, this is the default
+LLM_MODEL=qwen3.5                         # optional, this is the default
+```
+
+Without `LLM_API_KEY` the rest of the dashboard works normally and the chat explains that it is not set up.
+
 ### Project Structure
 
 ```
@@ -272,9 +291,11 @@ src/
 ├── app/            # Next.js App Router pages (dashboard, hub, doorbell, login)
 ├── components/
 │   ├── auth/       # Login & route protection
+│   ├── chat/       # Home assistant chat widget and action cards
 │   ├── dashboard/  # Feature cards (alerts, doors, gas, temperature, NFC, admin, ...)
 │   └── glass/      # Glass design system runtime (lens/blur effects, Sparkline, theme)
 ├── context/        # React Context providers (AuthContext)
+├── lib/assistant/  # Home assistant: chat route helpers, tools, prompt, gateway client
 ├── services/       # API service clients (auth, devices, NFC)
 ├── types/          # TypeScript type definitions
 └── utils/          # Utility functions (alert scoring, time formatting, cookies)

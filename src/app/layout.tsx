@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AuthProvider } from '@/context/AuthContext';
 import GlassRuntime from '@/components/glass/GlassRuntime';
+import ChatWidget from '@/components/chat/ChatWidget';
 import './globals.css';
 
 /* Every page used to inherit this one title, so eight open tabs all read
@@ -36,7 +37,11 @@ export default function RootLayout({
       </head>
       <body>
         <div className="g-bg" aria-hidden="true" />
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          {/* Home assistant launcher + panel; renders only when signed in. */}
+          <ChatWidget />
+        </AuthProvider>
         <GlassRuntime />
       </body>
     </html>
