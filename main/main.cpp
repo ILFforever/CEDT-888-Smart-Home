@@ -57,6 +57,20 @@ static TaskHandle_t g_spi_sender_task_handle = nullptr;
 static TaskHandle_t g_audio_streamer_task_handle = nullptr;
 static uint16_t g_frame_id = 0;
 
+// Performance figures for the LCD's debug mode, read by the get_perf UART
+// command. spi_frame_sender_task refreshes them once a second while the camera
+// runs; camera_stop zeroes them so a stopped camera never reports stale FPS.
+static volatile float g_perf_send_fps = 0.0f;   // JPEG frames queued to SPI per second
+static volatile float g_perf_detect_fps = 0.0f; // face-detection inferences per second
+static volatile uint32_t g_perf_encode_ms = 0;  // mean JPEG encode time over the last window
+
+static void reset_perf_stats()
+{
+    g_perf_send_fps = 0.0f;
+    g_perf_detect_fps = 0.0f;
+    g_perf_encode_ms = 0;
+}
+
 // Pending name assignment for recognize-and-name workflow
 static char *g_pending_recognition_name = nullptr;
 
@@ -319,6 +333,7 @@ void create_uart_commands()
             }
 
             g_camera_running = false;
+            reset_perf_stats();
             g_uart->send_status("ok", "Camera and SPI sender stopped");
 
         } else {
@@ -330,6 +345,19 @@ void create_uart_commands()
                              {
         const char *msg = g_camera_running ? "1" : "0";
         g_uart->send_status_with_heap("ok", msg); });
+
+    // Performance snapshot for the LCD's debug mode. Polled about once a second
+    // while debug mode is on; answers with a "perf" event.
+    g_uart->register_command("get_perf", [](const char *cmd, cJSON *params)
+                             {
+        char data[128];
+        snprintf(data, sizeof(data),
+                 "{\"running\":%d,\"send_fps\":%.1f,\"detect_fps\":%.1f,\"encode_ms\":%lu}",
+                 g_standby_control->is_standby() ? 0 : 1,
+                 g_perf_send_fps,
+                 g_perf_detect_fps,
+                 (unsigned long)g_perf_encode_ms);
+        g_uart->send_event("perf", data); });
 
     // spi stats command
     g_uart->register_command("spi_stats", [](const char *cmd, cJSON *params)
@@ -1117,6 +1145,12 @@ static void spi_frame_sender_task(void *pvParameters)
     uint32_t encode_time = 0;
     uint32_t spi_time = 0;
 
+    // One-second measurement window for get_perf
+    uint32_t perf_window_start = esp_timer_get_time() / 1000;
+    uint32_t perf_frames = 0;
+    uint32_t perf_encode_sum = 0;
+    uint32_t perf_detect_start = g_recognition_app->get_detect_count();
+
     while (true)
     {
         frame_start_time = esp_timer_get_time() / 1000; // Convert to ms
@@ -1236,10 +1270,31 @@ static void spi_frame_sender_task(void *pvParameters)
             {
                 ESP_LOGW(TAG, "Failed to queue frame %d", g_frame_id - 1);
             }
+            else
+            {
+                perf_frames++;
+                perf_encode_sum += encode_time;
+            }
         }
         else
         {
             ESP_LOGD(TAG, "No valid frame available");
+        }
+
+        // Close the measurement window once a second
+        uint32_t perf_now = esp_timer_get_time() / 1000;
+        uint32_t perf_elapsed = perf_now - perf_window_start;
+        if (perf_elapsed >= 1000)
+        {
+            uint32_t detect_now = g_recognition_app->get_detect_count();
+            g_perf_send_fps = perf_frames * 1000.0f / perf_elapsed;
+            g_perf_detect_fps = (detect_now - perf_detect_start) * 1000.0f / perf_elapsed;
+            g_perf_encode_ms = perf_frames ? perf_encode_sum / perf_frames : 0;
+
+            perf_window_start = perf_now;
+            perf_frames = 0;
+            perf_encode_sum = 0;
+            perf_detect_start = detect_now;
         }
 
         // Remove artificial delay - run as fast as possible

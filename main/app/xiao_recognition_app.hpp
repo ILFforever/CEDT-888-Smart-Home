@@ -4,6 +4,7 @@
 #include "who_recognition_button.hpp"
 #include "uart/uart_comm.hpp"
 #include "recognition/face_db_reader.hpp"
+#include <atomic>
 
 #define LED_PIN GPIO_NUM_21
 
@@ -34,6 +35,11 @@ public:
     // Get pending name (for debugging)
     const char* get_pending_recognition_name() const { return m_pending_name; }
 
+    // Number of face-detection inferences run so far. ESP-WHO calls the detect
+    // callback once per inference (faces found or not), so the rate of change
+    // of this counter is the detection FPS.
+    uint32_t get_detect_count() const { return m_detect_count.load(std::memory_order_relaxed); }
+
 protected:
     void recognition_result_cb(const std::string &result);
     void detect_result_cb(const detect::WhoDetect::result_t &result);
@@ -44,6 +50,7 @@ private:
     uart::UartComm* m_uart;
     recognition::FaceDbReader* m_face_db_reader;
     const char* m_pending_name;
+    std::atomic<uint32_t> m_detect_count{0};
 };
 
 } // namespace app

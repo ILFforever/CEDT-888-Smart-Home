@@ -81,6 +81,8 @@ namespace who
 
         void XiaoRecognitionAppTerm::detect_result_cb(const detect::WhoDetect::result_t &result)
         {
+            m_detect_count.fetch_add(1, std::memory_order_relaxed);
+
             // Print detection details
             int i = 0;
             for (const auto &r : result.det_res)
