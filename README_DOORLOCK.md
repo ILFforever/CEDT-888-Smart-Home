@@ -7,13 +7,13 @@ This project implements a smart door lock system using ESP32 with remote control
 ## Features
 
 - **Remote Lock/Unlock Control**: Control the door lock via MQTT commands
-- **Manual Unlock Button**: Physical button for emergency/manual unlock with server notification
+- **Manual Toggle Button**: Physical button that switches between locked and unlocked, and tells the backend
 - **Backend Integration**: Fetches commands from a REST API backend server
 - **Audio Feedback**: Buzzer provides different tones for locked/unlocked/error states
-- **Status Reporting**: Publishes lock status to MQTT broker
+- **Status Reporting**: Sends lock state to the backend over HTTP after every lock/unlock
 - **WiFi Connectivity**: Connects to local WiFi network
 - **Auto-Reconnect**: Automatically reconnects to WiFi and MQTT if connection is lost
-- **Periodic Heartbeat**: Sends status updates every 30 seconds
+- **Periodic Heartbeat**: Sends a heartbeat to the backend every 2 minutes
 
 ## Hardware Requirements
 
@@ -22,7 +22,7 @@ This project implements a smart door lock system using ESP32 with remote control
 - **ESP32-DevKitC** or **ESP32-S3-DevKitC**
 - **SG90 Servo Motor** (or similar 180° servo)
 - **Passive Buzzer** (for audio feedback)
-- **Status LED** (optional, uses onboard LED by default)
+- **Green LED** (unlocked indicator) and **Yellow LED** (locked indicator), each with a resistor
 - **5V Power Supply** (capable of powering ESP32 + servo)
 - **Jumper Wires**
 - **Breadboard** (for prototyping)
@@ -32,18 +32,20 @@ This project implements a smart door lock system using ESP32 with remote control
 ```
 ESP32          Component
 -----          ---------
-GPIO 18   -->  Servo Signal (Orange/Yellow wire)
+GPIO 12   -->  Servo Signal (Orange/Yellow wire)
 5V        -->  Servo VCC (Red wire)
 GND       -->  Servo GND (Brown/Black wire)
 
-GPIO 19   -->  Buzzer Positive (+)
+GPIO 14   -->  Buzzer Positive (+)
 GND       -->  Buzzer Negative (-)
 
-GPIO 2    -->  Status LED (or use onboard LED)
+GPIO 25   -->  Green LED (unlocked)
+GPIO 26   -->  Yellow LED (locked)
 
-GPIO 34   -->  Unlock Button (one side)
-GND       -->  Unlock Button (other side)
-              (Uses internal pull-up resistor)
+GPIO 13   -->  Button (one side)
+3.3V      -->  Button (other side)
+              (Pin is plain INPUT, read as pressed when HIGH -
+               add an external pull-down resistor, e.g. 10k to GND)
 ```
 
 **Important Notes:**
@@ -59,7 +61,7 @@ Edit [src/main_doorlock.cpp](src/main_doorlock.cpp):
 
 ```cpp
 #define DEVICE_ID "dl_001"           // Unique device ID
-#define DEVICE_TYPE "doorlock"       // Device type
+#define DEVICE_TYPE "actuator"       // Device type
 #define LOCATION_NAME "Front Door"   // Human-readable location
 ```
 
@@ -92,7 +94,7 @@ Adjust servo positions in [src/main_doorlock.cpp](src/main_doorlock.cpp):
 
 ```cpp
 #define SERVO_LOCKED_POS    0    // Locked position (0°)
-#define SERVO_UNLOCKED_POS  90   // Unlocked position (90°)
+#define SERVO_UNLOCKED_POS  180  // Unlocked position (180°)
 ```
 
 Test and adjust these values to match your physical lock mechanism.
@@ -134,7 +136,8 @@ The following libraries are automatically installed by PlatformIO:
 
 ### Publish Topics
 
-- `smarthome/doorlock/status` - Publishes lock status updates
+None. Lock state is sent to the backend over HTTP (see below). The topic
+`smarthome/doorlock/status` is defined in code but nothing is published to it.
 
 ### MQTT Message Format
 
@@ -148,28 +151,18 @@ The following libraries are automatically installed by PlatformIO:
 }
 ```
 
-**Status Update (Published):**
-```json
-{
-  "device_id": "dl_001",
-  "status": "locked",
-  "is_locked": true,
-  "timestamp": 12345678
-}
-```
+**Lock State Update (Sent to Backend after every lock/unlock):**
+```http
+POST /api/v1/devices/dl_001/lock/state
+Authorization: Bearer {your_token_here}
 
-**Manual Unlock Notification (Sent to Backend):**
-```json
-POST /api/commands/manual-unlock
 {
-  "device_id": "dl_001",
-  "device_type": "doorlock",
-  "location": "Front Door",
-  "action": "manual_unlock",
-  "timestamp": 12345678,
-  "api_token": "your_token_here"
+  "lock_state": "unlocked",
+  "last_action": "unlock",
+  "manual_trigger": true
 }
 ```
+`manual_trigger` is `true` when the physical button was used, `false` for remote commands.
 
 ## Backend API Integration
 
@@ -177,7 +170,7 @@ POST /api/commands/manual-unlock
 
 **Request:**
 ```http
-POST /api/commands/pending
+POST /api/v1/devices/commands/pending
 Content-Type: application/json
 Authorization: Bearer {your_token_here}
 
@@ -201,6 +194,12 @@ Authorization: Bearer {your_token_here}
 
 **Note:** This follows the same pattern as the doorbell device - POST request with Bearer token authentication.
 
+### Other Endpoints Used
+
+- `POST /api/v1/devices/commands/ack` - Confirms a command was carried out
+- `POST /api/v1/devices/{DEVICE_ID}/lock/state` - Reports the new lock state
+- `POST /api/v1/devices/heartbeat` - Heartbeat on startup and every 2 minutes
+
 ### Supported Actions
 
 - `lock` or `LOCK` - Lock the door
@@ -213,15 +212,19 @@ The buzzer provides different tones for different events:
 
 - **Locked**: Two short high-pitched beeps (2000 Hz)
 - **Unlocked (Remote)**: One long low-pitched beep (1000 Hz)
-- **Unlocked (Manual Button)**: Two long low-pitched beeps (double beep pattern)
+- **Locked (Manual Button)**: The locked tone played twice
+- **Unlocked (Manual Button)**: The unlocked tone played twice
 - **Error**: Three short low-pitched beeps (500 Hz)
 
 ## LED Indicators
 
-- **WiFi Connecting**: Rapid blinking
-- **WiFi Connected**: 3 quick blinks
-- **Lock Action**: 2 blinks (locked) or 3 blinks (unlocked)
-- **Manual Unlock**: 5 blinks (distinguishes manual from remote unlock)
+- **Yellow LED on**: Door is locked
+- **Green LED on**: Door is unlocked
+- Green LED blinks as feedback:
+  - **WiFi Connecting**: one blink every ~0.5s
+  - **WiFi Connected**: 3 quick blinks
+  - **Remote Lock / Unlock**: 2 blinks / 3 blinks
+  - **Manual Button (lock or unlock)**: 5 blinks
 
 ## Operation Flow
 
@@ -232,15 +235,15 @@ The buzzer provides different tones for different events:
 
 2. **Main Loop**:
    - Process MQTT messages
-   - Fetch commands from backend every 5 seconds
-   - Send heartbeat every 30 seconds
+   - Check the physical button
+   - Send heartbeat every 2 minutes
    - Check WiFi connection status
 
 3. **Command Execution**:
-   - **Remote**: Receive MQTT notification → Fetch from backend → Execute
-   - **Manual**: Button press → Unlock → Notify server → Publish status
+   - **Remote**: Receive MQTT notification → Fetch from backend → Execute → Acknowledge → Send lock state
+   - **Manual**: Button press → Toggle lock/unlock → Send lock state (manual_trigger = true)
    - Provide audio/visual feedback for all actions
-   - Publish status update to MQTT
+   - Commands are only fetched when an MQTT notification arrives (no polling)
 
 ## Troubleshooting
 
@@ -274,7 +277,7 @@ The buzzer provides different tones for different events:
 
 ### Button not working
 
-- Check wiring (GPIO 34 to one side, GND to other side)
+- Check wiring (GPIO 13 to one side, 3.3V to other side, pull-down resistor to GND)
 - Verify button is momentary switch (not latching)
 - Check serial monitor for button press messages
 - Test with multimeter in continuity mode

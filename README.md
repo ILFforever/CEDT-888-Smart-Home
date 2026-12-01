@@ -1,6 +1,6 @@
 # Door_lock
 
-ESP32 door lock (`dl_001`): servo lock, unlock button, MQTT command notifications, HTTP heartbeat and command polling.
+ESP32 door lock (`dl_001`): servo lock, unlock button, MQTT command notifications, HTTP heartbeat, and commands fetched over HTTP when an MQTT notification arrives.
 
 Build/flash: `pio run -e esp32-doorlock -t upload`.
 
