@@ -350,11 +350,12 @@ export function GasReadingsCard({ gasReadings, hubAir, isExpanded = false, hideH
                     )}
                     <p className="g-sub">
                       ID {reading.sensor_id}
-                      {/* The raw count is as stale as the ppm — showing it next
-                          to "Not reporting" invites reading it as current. */}
+                      {/* No raw gas count here: it is an uncalibrated sensor
+                          level, meaningless beside the CO ppm above it. When
+                          the reading was taken is what a resident can use. */}
                       {stale
                         ? ` · ${lastSeenLabel(reading.last_seen).toLowerCase()}`
-                        : reading.gas_level !== undefined ? ` · raw ${reading.gas_level.toFixed(0)}` : ''}
+                        : reading.last_seen ? ` · updated ${relativeTime(reading.last_seen)}` : ''}
                     </p>
                   </div>
                 );
