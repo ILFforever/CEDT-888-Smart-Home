@@ -115,3 +115,10 @@ Part of **ESP32_Embedded_Home** smart home ecosystem developed for Chulalongkorn
 
 ## Authors
 Developed as part of embedded systems coursework
+
+## Changes 2026-12-01 (branch `Doorbell_lcd-session`)
+
+- Backend URL is `http://arduino-888.duckdns.org` (`include/app_config.h`).
+- Wi-Fi, device token and weather key come from `include/local_config.h` (git-ignored). Copy `include/local_config.h.example` and fill it in before flashing, or the board will not connect.
+- One 10 s camera session timer: holding Doorbell starts preview and the timer; the confirm press does not restart it. When it runs out the camera stops ("Camera timed out" / "Recognition timeout"). A short Call press during a session stops the camera immediately; outside a session Call still toggles the stream.
+- Known issue (not fixed): frames over 32 KB (very bright/white scenes) are rejected by `SPIMaster` and the SPI link can lose sync.
