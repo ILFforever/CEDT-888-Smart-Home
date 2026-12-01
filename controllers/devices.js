@@ -70,6 +70,10 @@ async function expireStaleCommands(deviceRef) {
 const STATUS_TTL_SECONDS = 180; // 3 minutes - document auto-deletes if no heartbeat
 const HISTORY_RETENTION_DAYS = 30; // Keep history for 30 days
 
+// Amplifier state older than this is not trusted. The hub keepalives every 30s,
+// so anything past 90s means it has stopped reporting.
+const AMP_STATUS_STALE_MS = 90 * 1000;
+
 // Helper: Calculate expiration timestamp for status (2 minutes)
 function getStatusExpiration() {
   const expirationDate = new Date();
@@ -2423,6 +2427,56 @@ const sendHubAlert = async (req, res) => {
   }
 };
 
+// @desc    Receive amplifier playback state reported by the hub
+// @route   POST /api/v1/devices/amp/status
+// @access  Private (requires device token)
+const handleAmpStatus = async (req, res) => {
+  try {
+    const {
+      device_id,
+      amp_reachable,
+      amp_playing,
+      amp_url,
+      amp_volume,
+      amp_source,
+      amp_wifi_connected
+    } = req.body;
+
+    if (!device_id) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'device_id is required'
+      });
+    }
+
+    const db = getFirestore();
+    const deviceRef = db.collection('devices').doc(device_id);
+    const now = admin.firestore.FieldValue.serverTimestamp();
+
+    // Written unthrottled: the hub only posts on change plus a 30s keepalive,
+    // so the write rate is already low and playback state must be timely.
+    await deviceRef.collection('live_status').doc('amplifier').set({
+      amp_reachable: amp_reachable !== false,
+      amp_playing: amp_playing === true,
+      amp_url: amp_url || null,
+      amp_volume: typeof amp_volume === 'number' ? amp_volume : 0,
+      amp_source: amp_source || 'stream',
+      amp_wifi_connected: amp_wifi_connected === true,
+      reported_at: now,
+      updated_at: now,
+      expireAt: getStatusExpiration()  // TTL: drops out if the hub stops reporting
+    }, { merge: true });
+
+    console.log(`[AmpStatus] ${device_id} - ${amp_playing ? 'playing' : 'stopped'} (vol=${amp_volume}, reachable=${amp_reachable !== false})`);
+
+    res.json({ status: 'ok', message: 'Amplifier status recorded' });
+
+  } catch (error) {
+    console.error('[AmpStatus] Error:', error);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
 // @desc    Get Hub amplifier streaming status
 // @route   GET /api/v1/devices/:device_id/hub/amp/streaming
 // @access  Protected
@@ -2433,33 +2487,55 @@ const getHubAmpStreaming = async (req, res) => {
     const db = getFirestore();
     const deviceRef = db.collection('devices').doc(device_id);
 
-    // Get the latest status document which should contain amp streaming status
-    const statusDoc = await deviceRef
-      .collection('status')
-      .orderBy('timestamp', 'desc')
-      .limit(1)
+    const ampDoc = await deviceRef
+      .collection('live_status')
+      .doc('amplifier')
       .get();
 
-    if (statusDoc.empty) {
-      return res.status(404).json({
-        status: 'error',
-        message: 'No amplifier status found. Hub may not have sent data yet.'
+    // No document means the hub has never reported, or its last report aged out
+    // via TTL. Either way we do not know the state - say so rather than
+    // implying the amplifier is stopped.
+    if (!ampDoc.exists) {
+      return res.json({
+        status: 'ok',
+        device_id,
+        amplifier: {
+          reported: false,
+          is_reachable: false,
+          is_streaming: false,
+          is_playing: false,
+          current_url: null,
+          volume_level: null,
+          reported_at: null,
+          device_id
+        }
       });
     }
 
-    const statusData = statusDoc.docs[0].data();
+    const data = ampDoc.data();
+    const reportedAt = data.reported_at;
 
-    // Extract amplifier streaming data
+    // Guard against a report that is present but too old to trust
+    const reportedAtMs = reportedAt?.toMillis ? reportedAt.toMillis() : null;
+    const isFresh = reportedAtMs === null
+      ? true
+      : (Date.now() - reportedAtMs) < AMP_STATUS_STALE_MS;
+
+    const isReachable = isFresh && data.amp_reachable !== false;
+    const isPlaying = isReachable && data.amp_playing === true;
+
     const ampData = {
-      is_streaming: statusData.amp_streaming || false,
-      current_url: statusData.amp_url || null,
-      volume_level: statusData.amp_volume || 0,
-      is_playing: statusData.amp_playing || false,
-      timestamp: statusData.timestamp,
+      reported: true,
+      is_reachable: isReachable,
+      is_streaming: isPlaying && data.amp_source !== 'spiffs',
+      is_playing: isPlaying,
+      current_url: isPlaying ? (data.amp_url || null) : null,
+      source: data.amp_source || 'stream',
+      volume_level: typeof data.amp_volume === 'number' ? data.amp_volume : null,
+      amp_wifi_connected: data.amp_wifi_connected === true,
+      reported_at: reportedAt,
       device_id
     };
-
-    console.log(`[HubAmpStreaming] ${device_id} - Retrieved amp status:`, ampData);
 
     res.json({
       status: 'ok',
@@ -3610,6 +3686,7 @@ module.exports = {
   getHubSensors,
   sendHubAlert,
   getHubAmpStreaming,
+  handleAmpStatus,
   // Sensor readings
   getSensorReadings,
   getLatestSensorData,

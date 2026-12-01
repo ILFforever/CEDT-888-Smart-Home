@@ -47,6 +47,7 @@ const {
   getHubSensors,
   sendHubAlert,
   getHubAmpStreaming,
+  handleAmpStatus,
   // Sensor readings
   getSensorReadings,
   getLatestSensorData,
@@ -334,6 +335,11 @@ router.post('/:device_id/hub/alert', protect, sendHubAlert);
 // @desc    Get Hub amplifier streaming status
 // @access  Private (requires user token)
 router.get('/:device_id/hub/amp/streaming', protect, getHubAmpStreaming);
+
+// @route   POST /api/v1/devices/amp/status
+// @desc    Receive amplifier playback state reported by the hub
+// @access  Private (requires device token)
+router.post('/amp/status', authenticateDevice, handleAmpStatus);
 
 // ============================================================================
 // Amplifier Global Control Routes (affecting all hub/doorbell devices)
