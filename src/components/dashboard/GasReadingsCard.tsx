@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { RefreshCw, Wind } from 'lucide-react';
+import { Maximize2, RefreshCw, Wind } from 'lucide-react';
 import type { GasReading } from '@/types/dashboard';
 import { lastSeenLabel, relativeTime } from '@/utils/time';
 import Sparkline from '@/components/glass/Sparkline';
@@ -48,6 +48,8 @@ interface GasReadingsCardProps {
      pixels from the labelled Refresh beside the sensor tabs. */
   hideHeader?: boolean;
   onRefresh?: () => void;
+  /** Opens the expanded view; shown as the header's expand button. */
+  onExpand?: () => void;
 }
 
 const chartMargins = { top: 18, right: 22, left: 6, bottom: 18 };
@@ -61,7 +63,7 @@ const chartMargins = { top: 18, right: 22, left: 6, bottom: 18 };
    last persisted ppm, so it stays "safe" forever after the sensor dies. */
 const isStale = (reading: GasReading) => reading.online === false;
 
-export function GasReadingsCard({ gasReadings, hubAir, isExpanded = false, hideHeader = false, onRefresh }: GasReadingsCardProps) {
+export function GasReadingsCard({ gasReadings, hubAir, isExpanded = false, hideHeader = false, onRefresh, onExpand }: GasReadingsCardProps) {
   const [selectedSensor, setSelectedSensor] = useState<string | null>(null);
   const [refetching, setRefetching] = useState(false);
 
@@ -123,15 +125,19 @@ export function GasReadingsCard({ gasReadings, hubAir, isExpanded = false, hideH
             <Wind size={20} aria-hidden="true" />
             <h3>Air quality</h3>
           </div>
-          <button
-            className="g-icon-btn"
-            onClick={(e) => { e.stopPropagation(); handleRefresh(); }}
-            disabled={refetching}
-            aria-busy={refetching}
-            aria-label="Refresh gas readings"
-          >
-            <RefreshCw size={17} aria-hidden="true" />
-          </button>
+          {/* The dashboard refreshes these readings every few seconds; the
+              header button opens the detail view instead. */}
+          {onExpand && (
+            <button
+              className="g-icon-btn"
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onExpand(); }}
+              aria-label="Open air quality details"
+              title="Open air quality details"
+            >
+              <Maximize2 size={16} aria-hidden="true" />
+            </button>
+          )}
         </header>
       )}
 

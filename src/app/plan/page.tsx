@@ -76,6 +76,22 @@ export default function PlanPage() {
 
   const devices = devicesStatus?.devices ?? [];
 
+  /* A room sensor's latest readings as one short line: "26.6°C · 66 lx · 0 ppm".
+     `long` adds humidity and spells out CO, for the room panel. */
+  const sensorLine = (d: BackendDevice, long = false): string | null => {
+    const s = d.sensor_data;
+    if (!s) return null;
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const temp = n(s.temperature), hum = n(s.humidity), lux = n(s.light_lux), co = n(s.co_ppm);
+    const parts = [
+      temp !== null && `${temp.toFixed(1)}°C`,
+      long && hum !== null && `${hum.toFixed(0)}% humidity`,
+      lux !== null && `${lux < 10 ? lux.toFixed(1) : lux.toFixed(0)} lx`,
+      co !== null && (long ? `CO ${co.toFixed(0)} ppm` : `${co.toFixed(0)} ppm`),
+    ].filter(Boolean);
+    return parts.length ? parts.join(' · ') : null;
+  };
+
   /* One reading per room, chosen by what that room actually has: a gas
      sensor if there is one, otherwise a lock, otherwise the device's
      liveness. Offline devices never contribute a number — a stale value
@@ -88,14 +104,16 @@ export default function PlanPage() {
       let tag: string | null = null;
       let tone: Tone = 'off';
 
-      const gasDevice = inRoom.find(d => d.device_id.startsWith('ss_') && typeof d.sensor_data?.co_ppm === 'number');
-      const ppm = gasDevice?.sensor_data?.co_ppm;
+      const sensor = inRoom.find(d => d.device_id.startsWith('ss_') && d.sensor_data);
+      const line = sensor ? sensorLine(sensor) : null;
+      const ppm = sensor?.sensor_data?.co_ppm;
       const lock = inRoom.find(d => d.device_id.startsWith('dl_'));
 
-      if (gasDevice?.online && typeof ppm === 'number') {
-        tag = `${ppm.toFixed(0)} ppm`;
-        // Same line as the dashboard's gas card: above 100 ppm needs attention.
-        tone = ppm > 100 ? 'warn' : 'ok';
+      if (sensor?.online && line) {
+        // Temperature, light and CO from the room sensor.
+        tag = line;
+        // Same line as the dashboard's gas card: above 100 ppm CO needs attention.
+        tone = typeof ppm === 'number' && ppm > 100 ? 'warn' : 'ok';
       } else if (lock && lock.online) {
         const state = lockStates[lock.device_id] ?? 'locked';
         tag = state === 'locked' ? 'Locked' : 'Unlocked';
@@ -231,7 +249,9 @@ export default function PlanPage() {
                       <p>
                         {deviceLabel(d)}
                         <span>
-                          {d.online ? `Reporting · ${relativeTime(d.last_seen)}` : lastSeenLabel(d.last_seen)}
+                          {d.online
+                            ? [sensorLine(d, true), `Reporting · ${relativeTime(d.last_seen)}`].filter(Boolean).join(' · ')
+                            : lastSeenLabel(d.last_seen)}
                         </span>
                       </p>
                     </div>

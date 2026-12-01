@@ -679,7 +679,7 @@ export default function DashboardPage() {
               onKeyDown={(event) => handleCardKey(event, 'temperature')}
               onClick={() => openExpandedCard('temperature')}
             >
-              <TemperatureCard />
+              <TemperatureCard onExpand={() => openExpandedCard('temperature')} />
             </section>
 
             <section
@@ -689,7 +689,7 @@ export default function DashboardPage() {
               onKeyDown={(event) => handleCardKey(event, 'gas')}
               onClick={() => openExpandedCard('gas')}
             >
-              <GasReadingsCard gasReadings={gasReadings} hubAir={hubAir} onRefresh={fetchGasReadings} />
+              <GasReadingsCard gasReadings={gasReadings} hubAir={hubAir} onRefresh={fetchGasReadings} onExpand={() => openExpandedCard('gas')} />
             </section>
 
             <section

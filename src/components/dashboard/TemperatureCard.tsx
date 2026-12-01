@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { RefreshCw, Thermometer } from 'lucide-react';
+import { Maximize2, RefreshCw, Thermometer } from 'lucide-react';
 import type { TemperatureData } from '@/types/dashboard';
 import Sparkline from '@/components/glass/Sparkline';
 import { ContentSkeleton } from '@/components/glass/Skeleton';
@@ -31,6 +31,8 @@ interface TemperatureCardProps {
      this header and the labelled one beside the room tabs. */
   hideHeader?: boolean;
   refreshInterval?: number;
+  /** Opens the expanded view; shown as the header's expand button. */
+  onExpand?: () => void;
 }
 
 const chartMargins = { top: 18, right: 20, left: 6, bottom: 18 };
@@ -41,7 +43,7 @@ function readingTimestampToIso(timestamp: TemperatureData['history'][number]['ti
   return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
 }
 
-export function TemperatureCard({ isExpanded = false, hideHeader = false }: TemperatureCardProps) {
+export function TemperatureCard({ isExpanded = false, hideHeader = false, onExpand }: TemperatureCardProps) {
   const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   const [temperatureData, setTemperatureData] = useState<TemperatureData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,6 +143,10 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
 
   useEffect(() => {
     fetchTemperatureData();
+    /* The header's refresh button became an expand button, so keep the
+       reading current on its own. */
+    const timer = setInterval(fetchTemperatureData, 30000);
+    return () => clearInterval(timer);
   }, []);
 
   const prepareChartData = () => {
@@ -180,15 +186,17 @@ export function TemperatureCard({ isExpanded = false, hideHeader = false }: Temp
             <Thermometer size={20} aria-hidden="true" />
             <h3>Climate</h3>
           </div>
-          <button
-            className="g-icon-btn"
-            onClick={(e) => { e.stopPropagation(); fetchTemperatureData(); }}
-            disabled={refetching}
-            aria-busy={refetching}
-            aria-label="Refresh temperature data"
-          >
-            <RefreshCw size={17} aria-hidden="true" />
-          </button>
+          {onExpand && (
+            <button
+              className="g-icon-btn"
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onExpand(); }}
+              aria-label="Open climate details"
+              title="Open climate details"
+            >
+              <Maximize2 size={16} aria-hidden="true" />
+            </button>
+          )}
         </header>
       )}
 
