@@ -42,7 +42,10 @@ export function llmConfig() {
   const baseUrl = (process.env.LLM_BASE_URL || 'https://llm.nattee.net/v1').replace(/\/+$/, '');
   const apiKey = process.env.LLM_API_KEY || '';
   const model = process.env.LLM_MODEL || 'qwen3.5';
-  return { baseUrl, apiKey, model };
+  /* Model used for photos. Same as the chat model unless the gateway needs a
+     separate vision model, in which case set LLM_VISION_MODEL. */
+  const visionModel = process.env.LLM_VISION_MODEL || model;
+  return { baseUrl, apiKey, model, visionModel };
 }
 
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -87,6 +90,47 @@ async function post(body: unknown, signal?: AbortSignal): Promise<Response> {
     }
     throw new LlmError('upstream', `Gateway error ${res.status}: ${text.slice(0, 300)}`);
   }
+}
+
+/**
+ * Ask the vision model about one image (cloud image analysis of a doorbell
+ * snapshot). `imageDataUrl` is a data: URL, so the gateway never has to fetch
+ * anything itself. Not streamed: the answer feeds a tool result, not the chat.
+ * Throws LlmError like the chat calls; 'upstream' usually means the model does
+ * not accept images.
+ */
+export async function describeImage(opts: {
+  imageDataUrl: string;
+  prompt: string;
+  signal?: AbortSignal;
+}): Promise<string> {
+  const { visionModel } = llmConfig();
+  const res = await post(
+    {
+      model: visionModel,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: opts.prompt },
+            { type: 'image_url', image_url: { url: opts.imageDataUrl } },
+          ],
+        },
+      ],
+      // Reasoning is paid out of max_tokens, so leave room for it.
+      max_tokens: 1536,
+      temperature: 0.2,
+      stream: false,
+    },
+    opts.signal,
+  );
+  const j: any = await res.json().catch(() => null);
+  const text = j?.choices?.[0]?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new LlmError('upstream', 'The vision model returned no description');
+  }
+  // Some gateways leave the model's <think> block inside content.
+  return text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
 /**
