@@ -215,6 +215,47 @@ Describe what is visible for the homeowner in 2-3 short, plain sentences:
 - if the image is too dark, blurry or shows no person, say so.
 Rules: do not try to identify who the person is and do not guess a name. Do not guess age, race, ethnicity, religion, health or other sensitive traits. Do not speculate beyond what is visible.`;
 
+/* The backend's own count covers only the page it returns, and the
+   dashboard's "206 unread" comes from fetching them all. Same here: only the
+   number and the ids leave this function, never the alert bodies. */
+const UNREAD_FETCH_MAX = 1000;
+async function unreadAlertIds(ctx: ToolContext): Promise<string[]> {
+  const r = await backendGet<any>(`/alerts?read=false&limit=${UNREAD_FETCH_MAX}`, ctx.token, {
+    signal: ctx.signal,
+    timeoutMs: 12000,
+  });
+  return (Array.isArray(r?.alerts) ? r.alerts : [])
+    .filter((a: Alert) => !a.read && typeof a.id === 'string')
+    .map((a: Alert) => a.id);
+}
+
+/* A device can be "offline" — its status heartbeat stopped — while it keeps
+   doing its job: the doorbell went quiet at 13:13 and still recognised three
+   visitors at 14:50. Repeating "offline" then sends the resident to fix
+   something that works. These history events come from the device itself
+   (commands do not: the dashboard creates them whether or not it answers). */
+const DEVICE_EVENT_TYPES = new Set(['face_detection', 'device_log', 'status', 'status_event']);
+const ACTIVE_AFTER_SILENCE_MS = 2 * 60 * 1000;
+
+async function activityAfterSilence(ctx: ToolContext, d: RawDevice): Promise<string | null> {
+  const lastSeen = toMs(d.last_seen);
+  if (d.online || lastSeen == null) return null;
+  try {
+    const r = await backendGet<any>(`/devices/${d.device_id}/history?limit=10`, ctx.token, { signal: ctx.signal });
+    const latest = (Array.isArray(r?.history) ? r.history : [])
+      .filter((h: any) => DEVICE_EVENT_TYPES.has(h?.type))
+      .map((h: any) => ({ type: h.type as string, at: toMs(h.timestamp) }))
+      .filter((h: { at: number | null }) => h.at != null && h.at > lastSeen + ACTIVE_AFTER_SILENCE_MS)
+      .sort((a: { at: number }, b: { at: number }) => b.at - a.at)[0];
+    if (!latest) return null;
+    const what = latest.type === 'face_detection' ? 'recorded a visitor' : 'sent a log message';
+    return `Listed as offline since ${when(d.last_seen)}, but it ${what} at ${when(latest.at)}, so it is working. Only its status reports have stopped; a restart usually brings them back.`;
+  } catch (e) {
+    if (ctx.signal?.aborted) throw e;
+    return null;
+  }
+}
+
 /* ---------- the tools ---------- */
 
 const TOOLS: ToolDef[] = [
@@ -226,15 +267,17 @@ const TOOLS: ToolDef[] = [
     async (_a, ctx) => {
       const devices = await listDevices(ctx);
       const online = devices.filter(d => d.online).length;
+      const notes = await Promise.all(devices.map(d => activityAfterSilence(ctx, d)));
       return {
         content: {
           total: devices.length,
           online,
           offline: devices.length - online,
-          devices: devices.map(d => ({
+          devices: devices.map((d, i) => ({
             ...describe(d),
             online: !!d.online,
             last_seen: when(d.last_seen),
+            ...(notes[i] ? { status_note: notes[i] } : {}),
           })),
         },
       };
@@ -371,15 +414,35 @@ const TOOLS: ToolDef[] = [
     'Reading alerts',
     async (args, ctx) => {
       const q = new URLSearchParams();
-      q.set('limit', String(Math.min(50, Math.max(1, Number(args.limit) || 15))));
+      const limit = Math.min(50, Math.max(1, Number(args.limit) || 15));
+      q.set('limit', String(limit));
       if (args.unread_only) q.set('read', 'false');
       if (['INFO', 'WARN', 'IMPORTANT'].includes(args.level)) q.set('level', args.level);
-      const r = await backendGet<any>(`/alerts?${q}`, ctx.token, { signal: ctx.signal });
+      // The full unread count runs alongside the page, not after it: each is a
+      // 2-3 s query on the backend.
+      const [r, allUnread] = await Promise.all([
+        backendGet<any>(`/alerts?${q}`, ctx.token, { signal: ctx.signal }),
+        args.unread_only ? unreadAlertIds(ctx).catch(() => null) : Promise.resolve(null),
+      ]);
       const alerts: Alert[] = Array.isArray(r?.alerts) ? r.alerts : [];
+      const more = alerts.length >= limit;
+      const totalUnread = more && allUnread ? allUnread.length : null;
       return {
         content: {
-          count: alerts.length,
-          unread_in_this_list: alerts.filter(a => !a.read).length,
+          ...(totalUnread != null
+            ? { total_unread: totalUnread >= UNREAD_FETCH_MAX ? `${UNREAD_FETCH_MAX}+` : totalUnread }
+            : {}),
+          /* Only the newest `limit` come back, so a full page means there are
+             more. "You have 10 unread alerts" when there are 200 is wrong. */
+          shown: alerts.length,
+          unread_shown: alerts.filter(a => !a.read).length,
+          more_not_shown: more,
+          ...(more && totalUnread == null
+            ? { note: `Only the newest ${limit} are listed and there are more. Say "more than ${limit}" or "many", never an exact total.` }
+            : {}),
+          ...(more && totalUnread != null
+            ? { note: `Only the newest ${limit} are listed. total_unread is the real number of unread alerts.` }
+            : {}),
           alerts: alerts.map(a => ({
             id: a.id,
             title: getAlertTitle(a),
@@ -607,7 +670,7 @@ const TOOLS: ToolDef[] = [
   tool(
     'suggest_action',
     'Show the user a button that performs an action. This does NOT perform the action: the user must press the button. ' +
-      'Use it only when the user asks you to do one of these things. ' +
+      'Use it when the user asks you to do one of these things, or when your answer offers one as a useful next step (never unlock_door or unlock_all_doors unless the user asked to unlock). ' +
       'For locks it reads the live lock state itself and tells you if nothing needs doing, so call it straight away without checking first. ' +
       'lock_door / unlock_door need `device` (the lock). set_volume needs `volume` (0-21) and applies to the hub and doorbell speakers. ' +
       'mark_alerts_read marks every unread alert as read. stop_music stops music on all speakers.',
@@ -684,10 +747,7 @@ const TOOLS: ToolDef[] = [
           };
         }
         case 'mark_alerts_read': {
-          const r = await backendGet<any>('/alerts?read=false&limit=100', ctx.token, { signal: ctx.signal });
-          const ids: string[] = (Array.isArray(r?.alerts) ? r.alerts : [])
-            .filter((a: Alert) => !a.read && typeof a.id === 'string')
-            .map((a: Alert) => a.id);
+          const ids = await unreadAlertIds(ctx);
           if (!ids.length) return { content: { result: 'There are no unread alerts. No button was shown.' } };
           return { content: shown(`mark ${ids.length} unread alerts as read`), action: { kind: 'mark_alerts_read', alertIds: ids } };
         }

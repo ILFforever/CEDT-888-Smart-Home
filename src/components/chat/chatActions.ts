@@ -123,8 +123,12 @@ export async function runAction(a: AssistantAction): Promise<void> {
       return;
     }
     case 'mark_alerts_read': {
-      const ok = await markMultipleAlertsAsRead(a.alertIds);
-      if (!ok) throw new Error('The alerts could not be updated.');
+      /* The backend writes them in one Firestore batch, which holds at most
+         500 writes, so send them in smaller groups. */
+      for (let i = 0; i < a.alertIds.length; i += 400) {
+        const ok = await markMultipleAlertsAsRead(a.alertIds.slice(i, i + 400));
+        if (!ok) throw new Error(i ? 'Only some of the alerts were marked as read. Try again.' : 'The alerts could not be updated.');
+      }
       return;
     }
     case 'stop_music': {

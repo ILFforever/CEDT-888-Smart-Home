@@ -166,16 +166,30 @@ export async function POST(req: Request) {
           if (!result) break;
 
           if (result.toolCalls.length) {
-            if (streamedText) send({ t: 'reset' });
             messages.push({ role: 'assistant', content: result.content || null, tool_calls: result.toolCalls });
+            let allButtonsShown = true;
             for (const call of result.toolCalls) {
               send({ t: 'status', text: statusFor(call.function.name) });
               const out = await runTool(call.function.name, call.function.arguments, ctx);
               if (out.action) send({ t: 'action', action: { ...out.action, id: randomUUID() } });
+              if (call.function.name !== 'suggest_action' || !out.action) allButtonsShown = false;
               let text = JSON.stringify(out.content);
               if (text.length > TOOL_RESULT_CHARS) text = text.slice(0, TOOL_RESULT_CHARS) + '…(truncated)';
               messages.push({ role: 'tool', tool_call_id: call.id, content: text });
             }
+            /* The model often writes its whole answer and asks for the buttons
+               in the same step ("…Press the button below to lock it."). That
+               answer is finished: keep it, show the buttons under it, and stop.
+               Going round again only made it repeat itself — and the reset
+               below used to throw the answer away, leaving one stray line. */
+            if (streamedText && allButtonsShown) {
+              answered = true;
+              continue;
+            }
+            /* Otherwise the text was a preamble to a lookup ("Let me check…"),
+               or a button it promised was not shown (the door was already
+               locked). Drop it; the next round answers from the results. */
+            if (streamedText) send({ t: 'reset' });
             continue;
           }
 
