@@ -799,6 +799,29 @@ export async function getLatestVisitors(deviceId: string, limit: number = 20): P
   }
 }
 
+/**
+ * Delete one face detection (a "Who's been by" visitor) and its snapshot.
+ * Throws on failure so the caller can tell the user.
+ */
+export async function deleteFaceDetection(deviceId: string, eventId: string) {
+  const response = await axios.delete(
+    `${API_URL}/api/v1/devices/${encodeURIComponent(deviceId)}/face-detections/${encodeURIComponent(eventId)}`,
+    { timeout: 15000, headers: getAuthHeaders() }
+  );
+  return response.data;
+}
+
+/**
+ * Delete one device log entry. Throws on failure.
+ */
+export async function deleteDeviceLog(deviceId: string, logId: string) {
+  const response = await axios.delete(
+    `${API_URL}/api/v1/devices/${encodeURIComponent(deviceId)}/logs/${encodeURIComponent(logId)}`,
+    { timeout: 15000, headers: getAuthHeaders() }
+  );
+  return response.data;
+}
+
 // ============================================================================
 // Hub-Specific API Calls
 // ============================================================================

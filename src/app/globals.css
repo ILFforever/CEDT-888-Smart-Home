@@ -1596,6 +1596,9 @@ select {
 .doorbell-rail { display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
 .doorbell-color-filter { position: absolute; pointer-events: none; }
 .doorbell-color-corrected { filter: url(#doorbell-swap-red-blue); }
+/* Status chip + admin delete button share the activity row's last column */
+.doorbell-activity__end { display: flex; align-items: center; gap: var(--s-2); }
+.doorbell-activity__end .g-icon-btn { width: 28px; height: 28px; }
 .doorbell-audio > header { align-items: flex-start; }
 .doorbell-audio > header .g-sub { margin-top: 3px; font-size: 12px; }
 .doorbell-audio__body { display: flex; flex-direction: column; }

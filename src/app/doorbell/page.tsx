@@ -15,6 +15,7 @@ import {
   Square,
   UserPlus,
   X,
+  Trash2,
 } from "lucide-react";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import GlassBar from '@/components/glass/GlassBar';
@@ -24,6 +25,8 @@ import {
   getAllDevices,
   getDeviceHistory,
   getLatestVisitors,
+  deleteFaceDetection,
+  deleteDeviceLog,
   sendCommand,
   getFaceDatabaseInfo,
   syncFaceDatabase,
@@ -88,6 +91,8 @@ function commandCopy(action?: string): string {
 
 export default function DoorbellControlPage() {
   const { user } = useAuth();
+  // Deleting visitors and logs is admin-only (the backend enforces it too)
+  const isAdmin = user?.role === "admin";
   const [doorbellDevice, setDoorbellDevice] = useState<Device | null>(null);
   const [loading, setLoading] = useState(true);
   const [commandLoading, setCommandLoading] = useState<string | null>(null);
@@ -880,6 +885,93 @@ export default function DoorbellControlPage() {
     setShowVisitorDetails(true);
   };
 
+  /* Deleting is for cleaning out entries that should never have been
+     recorded (a firmware bug logged a visitor on every face delete, for
+     example). Face detections and device logs can be deleted; status,
+     heartbeat and command rows cannot. */
+  const isDeletableEvent = (event: ActivityEvent) =>
+    event.type === "face_detection" || event.type === "device_log";
+
+  // Drops deleted entries from both lists so the page updates straight away
+  const forgetDeleted = (faceIds: Set<string>, logIds: Set<string>) => {
+    setLatestVisitors((prev) => prev.filter((v) => !faceIds.has(v.id)));
+    setRecentActivity((prev) =>
+      prev.filter((e) =>
+        !(e.type === "face_detection" && faceIds.has(e.id)) &&
+        !(e.type === "device_log" && logIds.has(e.id))
+      )
+    );
+  };
+
+  const handleDeleteVisitor = async (visitor: Visitor) => {
+    const deviceId = getEffectiveDeviceId();
+    if (!deviceId) return;
+
+    if (
+      !await confirmDialog(
+        "The visit and its photo will be removed for good.",
+        { title: `Delete this visit by ${visitor.name}?`, danger: true, okLabel: "Delete" }
+      )
+    ) {
+      return;
+    }
+
+    try {
+      await deleteFaceDetection(deviceId, visitor.id);
+      forgetDeleted(new Set([visitor.id]), new Set());
+      setShowVisitorDetails(false);
+    } catch (error) {
+      console.error("Error deleting visitor:", error);
+      void notify("Could not delete this visit. Please try again.");
+    }
+  };
+
+  // One activity row can stand for several identical events ("· 3 times");
+  // deleting the row deletes all of them.
+  const handleDeleteActivity = async (events: ActivityEvent[]) => {
+    const deviceId = getEffectiveDeviceId();
+    const targets = events.filter(isDeletableEvent);
+    if (!deviceId || targets.length === 0) return;
+
+    const what = targets[0].type === "face_detection" ? "visit" : "log entry";
+    const count = targets.length > 1 ? `${targets.length} ${what === "visit" ? "visits" : "log entries"}` : `this ${what}`;
+    if (
+      !await confirmDialog(
+        targets[0].type === "face_detection"
+          ? "Visits are removed with their photos, for good."
+          : "Log entries are removed for good.",
+        { title: `Delete ${count}?`, danger: true, okLabel: "Delete" }
+      )
+    ) {
+      return;
+    }
+
+    const results = await Promise.allSettled(
+      targets.map((e) =>
+        e.type === "face_detection"
+          ? deleteFaceDetection(deviceId, e.id)
+          : deleteDeviceLog(deviceId, e.id)
+      )
+    );
+
+    const faceIds = new Set<string>();
+    const logIds = new Set<string>();
+    let failed = 0;
+    results.forEach((r, i) => {
+      if (r.status === "rejected") {
+        failed += 1;
+        console.error("Error deleting activity entry:", r.reason);
+        return;
+      }
+      (targets[i].type === "face_detection" ? faceIds : logIds).add(targets[i].id);
+    });
+    forgetDeleted(faceIds, logIds);
+
+    if (failed > 0) {
+      void notify(`Could not delete ${failed} of ${targets.length}. Please try again.`);
+    }
+  };
+
   const formatActivityTime = (timestamp: any) => {
     // Handle Firestore timestamp or ISO string
     let date: Date;
@@ -947,15 +1039,16 @@ export default function DoorbellControlPage() {
      the whole feed with four identical "Started playing audio" lines and
      pushed the face detections out of view. */
   const collapsedActivity = React.useMemo(() => {
-    const rows: { event: ActivityEvent; description: string; repeats: number }[] = [];
+    const rows: { event: ActivityEvent; events: ActivityEvent[]; description: string; repeats: number }[] = [];
     for (const event of recentActivity) {
       const description = getActivityDescription(event);
       const last = rows[rows.length - 1];
       if (last && last.description === description) {
         last.repeats += 1;
+        last.events.push(event);
         continue;
       }
-      rows.push({ event, description, repeats: 1 });
+      rows.push({ event, events: [event], description, repeats: 1 });
       if (rows.length === 6) break;
     }
     return rows;
@@ -1335,7 +1428,7 @@ export default function DoorbellControlPage() {
               <header><h2>Recent activity</h2><span className="g-label">last 10</span></header>
               {recentActivity.length > 0 ? (
                 <div className="g-list">
-                  {collapsedActivity.map(({ event, description, repeats }, index) => (
+                  {collapsedActivity.map(({ event, events, description, repeats }, index) => (
                     <div key={event.id || index} className="g-list__row">
                       <i className={`g-dot ${getActivityStatusClass(event) === "status-danger" ? "g-dot--crit" : getActivityStatusClass(event) === "status-warning" ? "g-dot--warn" : "g-dot--ok"}`} />
                       <p>
@@ -1345,7 +1438,20 @@ export default function DoorbellControlPage() {
                           {repeats > 1 && ` · ${repeats} times`}
                         </span>
                       </p>
-                      <span className={`g-chip ${getActivityStatusClass(event) === "status-danger" ? "g-chip--crit" : getActivityStatusClass(event) === "status-warning" ? "g-chip--warn" : "g-chip--ok"}`}>{getActivityStatus(event)}</span>
+                      <span className="doorbell-activity__end">
+                        <span className={`g-chip ${getActivityStatusClass(event) === "status-danger" ? "g-chip--crit" : getActivityStatusClass(event) === "status-warning" ? "g-chip--warn" : "g-chip--ok"}`}>{getActivityStatus(event)}</span>
+                        {isAdmin && isDeletableEvent(event) && (
+                          <button
+                            className="g-icon-btn"
+                            type="button"
+                            onClick={() => void handleDeleteActivity(events)}
+                            aria-label={repeats > 1 ? `Delete these ${repeats} entries` : "Delete this entry"}
+                            title="Delete"
+                          >
+                            <Trash2 size={13} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                        )}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -1489,6 +1595,13 @@ export default function DoorbellControlPage() {
                   {shownVisitor.confidence > 0 && <div><div className="g-meter-row"><span className="g-label">Confidence</span><b>{(shownVisitor.confidence * 100).toFixed(0)}%</b></div><div className="g-meter"><i className={shownVisitor.recognized ? "" : "is-warn"} style={{ width: `${shownVisitor.confidence * 100}%` }} /></div></div>}
                 </div>
               </div>
+              {isAdmin && (
+                <div className="g-modal__foot">
+                  <button className="g-btn g-btn--danger" type="button" onClick={() => void handleDeleteVisitor(shownVisitor)}>
+                    <Trash2 size={15} aria-hidden="true" />Delete this visit
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </ModalPortal>
