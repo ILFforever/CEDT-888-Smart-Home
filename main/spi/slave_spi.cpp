@@ -292,3 +292,8 @@ uint32_t slave_spi_get_frames_dropped()
 {
     return frames_dropped;
 }
+
+uint32_t slave_spi_frames_waiting()
+{
+    return frame_queue ? (uint32_t)uxQueueMessagesWaiting(frame_queue) : 0;
+}

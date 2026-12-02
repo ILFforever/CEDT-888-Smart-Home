@@ -10,6 +10,9 @@
 
 #define LED_PIN GPIO_NUM_21
 
+// Face-detection inferences per second (WhoDetect::set_fps)
+#define DETECT_FPS 8
+
 namespace who {
 namespace app {
 

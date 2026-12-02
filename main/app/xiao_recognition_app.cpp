@@ -43,6 +43,12 @@ namespace who
             detect_task->set_detect_result_cb(
                 std::bind(&XiaoRecognitionAppTerm::detect_result_cb, this, std::placeholders::_1));
 
+            // Detection is the biggest CPU user and ran as fast as frames came
+            // (~15/s). 8/s is plenty to find a face at the door and for the
+            // LCD's face box, and halves that load. Recognition waits on the
+            // next detection, so it can start up to ~125 ms later.
+            detect_task->set_fps(DETECT_FPS);
+
             // DON'T create ESP-WHO physical button handler - XIAO doesn't have these buttons
             // and floating GPIO pins cause spurious ENROLL/DELETE events
             // Use UART commands or XiaoRecognitionButton instead

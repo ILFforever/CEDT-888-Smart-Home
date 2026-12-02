@@ -1152,6 +1152,9 @@ static void spi_frame_sender_loop()
     uint32_t perf_encode_sum = 0;
     uint32_t perf_detect_start = g_recognition_app->get_detect_count();
 
+    // Capture time of the last frame encoded, to skip encoding it twice
+    struct timeval last_encoded_ts = {0, 0};
+
     while (!g_spi_sender_stop_requested)
     {
         frame_start_time = esp_timer_get_time() / 1000; // Convert to ms
@@ -1165,8 +1168,28 @@ static void spi_frame_sender_loop()
         // task without ever blocking and tripped the task watchdog.)
         do
         {
+        // CPU saving 1: the camera has not captured a new image since the last
+        // pass - encoding it again would only produce a duplicate. (A zero
+        // timestamp means the driver did not set one; never skip then.)
+        if (frame != nullptr &&
+            (frame->timestamp.tv_sec != 0 || frame->timestamp.tv_usec != 0) &&
+            frame->timestamp.tv_sec == last_encoded_ts.tv_sec &&
+            frame->timestamp.tv_usec == last_encoded_ts.tv_usec)
+        {
+            break;
+        }
+        // CPU saving 2: the LCD (~9 FPS) has not taken the previous frame yet,
+        // so this one would only wait in the queue and be dropped. Not while
+        // streaming to the backend, which wants every frame. (Only the encode
+        // is skipped; pacing and task priority are unchanged.)
+        if (slave_spi_frames_waiting() > 0 && !backend_stream::is_camera_streaming())
+        {
+            break;
+        }
         if (frame != nullptr && frame->buf != nullptr && frame->len > 0)
         {
+            last_encoded_ts = frame->timestamp;
+
             bool encoded = false;
             uint32_t encode_start = esp_timer_get_time() / 1000;
 
