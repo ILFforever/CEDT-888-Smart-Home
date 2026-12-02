@@ -42,6 +42,7 @@ static void spi_frame_sender_task(void *pvParameters);
 static bool stop_spi_sender_task();
 static void start_spi_sender_task();
 static int delete_last_face_and_name();
+static void set_face_detection(bool on);
 static void audio_streamer_task(void *pvParameters);
 static esp_err_t init_backend_streaming();
 
@@ -396,6 +397,7 @@ void create_uart_commands()
             if (g_recognition_app) {
                 g_recognition_app->set_pending_enroll_name(nullptr);
             }
+            set_face_detection(true); // may have been paused for a stream
             g_button_handler->trigger_enroll();
             g_uart->send_status("ok", "Enrollment mode activated. Present face within 10 seconds.");
         } else {
@@ -427,7 +429,8 @@ void create_uart_commands()
         // The app copies the name; it is applied only to the next enrollment
         g_recognition_app->set_pending_enroll_name(name);
 
-        // Trigger enrollment
+        // Trigger enrollment (detection may have been paused for a stream)
+        set_face_detection(true);
         g_button_handler->trigger_enroll();
 
         char msg[128];
@@ -442,6 +445,7 @@ void create_uart_commands()
             if (g_recognition_app) {
                 g_recognition_app->set_pending_recognize_name(nullptr);
             }
+            set_face_detection(true); // may have been paused for a stream
             g_button_handler->trigger_recognize();
             g_uart->send_status("ok", "Recognition triggered. Present face now.");
         } else {
@@ -480,7 +484,8 @@ void create_uart_commands()
         // The app copies the name; it is applied only to the next recognition
         g_recognition_app->set_pending_recognize_name(name);
 
-        // Trigger recognition
+        // Trigger recognition (detection may have been paused for a stream)
+        set_face_detection(true);
         g_button_handler->trigger_recognize();
         ESP_LOGI(TAG, "Recognition triggered, waiting for face...");
 
@@ -594,6 +599,9 @@ void create_uart_commands()
             return;
         }
 
+        // Sent by the LCD at the start of every face scan / enroll: make sure
+        // detection is running too (a stream alone pauses it).
+        set_face_detection(true);
         g_recognition_app->restore_detection_callback();
         g_uart->send_status("ok", "Detection callback restored"); });
 
@@ -904,6 +912,11 @@ void create_uart_commands()
                 start_spi_sender_task();
                 g_camera_running = true;
 
+                // A stream alone does not need face detection - it is the
+                // biggest CPU user. A face scan started later resumes it.
+                // (If a face scan already had the camera on, leave it running.)
+                set_face_detection(false);
+
                 // Wait for camera to stabilize
                 vTaskDelay(pdMS_TO_TICKS(500));
             }
@@ -1086,6 +1099,39 @@ static int delete_last_face_and_name()
 void delete_last_face()
 {
     delete_last_face_and_name();
+}
+
+// Face detection only needs to run during a face scan (preview, recognize,
+// enroll). A stream on its own (hub / web app) pauses it to save CPU; any
+// command that needs it turns it back on first.
+static void set_face_detection(bool on)
+{
+    if (!g_button_handler || !g_standby_control || g_standby_control->is_standby())
+    {
+        return; // camera off: detection is not running and restarts with the camera
+    }
+
+    if (on)
+    {
+        // WhoTask::resume() gives up if WhoYield2Idle holds the task's lock at
+        // that instant, so retry briefly rather than leave a scan with no detection.
+        for (int i = 0; i < 20 && !g_button_handler->is_detection_active(); i++)
+        {
+            if (g_button_handler->resume_detection())
+            {
+                break;
+            }
+            vTaskDelay(pdMS_TO_TICKS(10));
+        }
+        if (!g_button_handler->is_detection_active())
+        {
+            ESP_LOGW(TAG, "Face detection did not resume");
+        }
+    }
+    else if (g_button_handler->is_detection_active())
+    {
+        g_button_handler->pause_detection();
+    }
 }
 
 void pause_face_detection()
