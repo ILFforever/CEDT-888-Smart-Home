@@ -1178,6 +1178,15 @@ static void spi_frame_sender_loop()
         {
             break; // already handled this one - wait for the next capture
         }
+        // Backpressure: the LCD decodes ~9 FPS, slower than the camera. When it
+        // has not taken the last frame yet, encoding another only to drop it
+        // costs CPU and PSRAM bandwidth that face detection needs (detection
+        // fell from ~16 to ~9/s when the sender ran flat out). The backend
+        // stream wants every frame, so it is exempt.
+        if (slave_spi_frames_waiting() > 0 && !backend_stream::is_camera_streaming())
+        {
+            break; // LCD still busy - check again next pass
+        }
         if (frame != nullptr && frame->buf != nullptr && frame->len > 0)
         {
             last_sent_ts = frame->timestamp;
@@ -1378,8 +1387,9 @@ static void start_spi_sender_task()
     g_spi_sender_stop_requested = false;
     g_spi_sender_exited = false;
 
-    // Core 0, priority 4 (below camera/recognition tasks)
-    if (xTaskCreatePinnedToCore(spi_frame_sender_task, "spi_sender", 8192, NULL, 4,
+    // Core 0, priority 1: below the frame-capture task (2) on the same core, so
+    // a ~35 ms encode never holds up capture (and with it, detection).
+    if (xTaskCreatePinnedToCore(spi_frame_sender_task, "spi_sender", 8192, NULL, 1,
                                 &g_spi_sender_task_handle, 0) != pdPASS)
     {
         ESP_LOGE(TAG, "Failed to create SPI sender task");

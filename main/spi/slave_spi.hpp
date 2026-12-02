@@ -64,6 +64,12 @@ uint32_t slave_spi_get_frames_failed();
 uint32_t slave_spi_get_frames_dropped();
 
 /**
+ * Frames queued but not yet taken by the LCD. Lets the sender skip encoding
+ * frames the LCD has no time to show.
+ */
+uint32_t slave_spi_frames_waiting();
+
+/**
  * Drop every frame still waiting to be sent, without stopping the SPI task.
  * Called on camera_stop so the LCD does not get a burst of stale frames
  * after the camera has been switched off.
