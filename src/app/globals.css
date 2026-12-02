@@ -1869,6 +1869,11 @@ select {
   background: var(--veil);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
+/* confirmDialog()/notify() share .g-modal but are usually opened FROM a modal
+   (e.g. "Delete this visit" inside the visitor window). Same z-index meant
+   whichever came later in the DOM won, and the modal portal does, so the
+   confirm rendered behind it. Keep it above every modal and menu. */
+.g-modal#g-dialog { z-index: 90; }
 .g-modal[hidden] { display: none; }
 /* The card was the scroll container, which meant its own heading and
    close button scrolled away, and .g-pane's sheen — absolutely positioned
