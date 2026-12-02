@@ -31,6 +31,17 @@ extern unsigned long lastFaceDetectionTime;
 extern unsigned long face_recognition_start_time;
 extern bool face_recognition_active;
 
+// Enrollment session ("Add a person"). The camera waits for a face forever, so
+// the LCD ends the session itself after ENROLL_TIMEOUT_MS. 15 s matches how
+// long the camera keeps the pending enroll name.
+#define ENROLL_TIMEOUT_MS 15000
+extern bool enroll_active;
+extern unsigned long enroll_start_time;
+void startEnrollSession();
+// Ends a session that did not enroll anyone: disarms the camera's enroll,
+// turns the camera off and shows msg. No-op if no session is active.
+void cancelEnrollSession(const char *msg);
+
 // UI flow timing for upload/welcome screen
 extern unsigned long upload_screen_start_time;
 extern unsigned long welcome_screen_start_time;

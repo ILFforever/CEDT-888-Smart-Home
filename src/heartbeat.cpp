@@ -676,6 +676,7 @@ bool executeCommand(String action, JsonObject params)
       sendUARTCommand("resume_detection");
       delay(100);
       sendUARTCommand("enroll_and_name", userName);
+      startEnrollSession(); // ends it after ENROLL_TIMEOUT_MS if nobody shows up
       return true;
     }
     else

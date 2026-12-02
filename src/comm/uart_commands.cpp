@@ -119,6 +119,27 @@ void sendSetName(int faceId, const char *name)
   MasterSerial.println(output);
 }
 
+void startEnrollSession()
+{
+  enroll_active = true;
+  enroll_start_time = millis();
+}
+
+void cancelEnrollSession(const char *msg)
+{
+  if (!enroll_active)
+    return;
+  enroll_active = false;
+
+  // resume_detection puts the camera's normal detect callback back, which
+  // disarms the pending enroll - otherwise the next face it saw (say, the
+  // next visitor) would be enrolled.
+  sendUARTCommand("resume_detection");
+  sendUARTCommand("camera_control", "camera_stop");
+  updateStatusMsg(msg, true, "Standing By");
+  sendUART2Command("play", "error");
+}
+
 // Delete the last enrolled face
 // Sends: {"cmd": "delete_last"}
 void sendDeleteLastFace()
@@ -382,6 +403,7 @@ void handleUARTResponse(String line)
       const char *name = data["name"] | "Unknown";
 
       Serial.printf("Face Enrolled: ID=%d, Name=%s\n", id, name);
+      enroll_active = false; // enrolled - the timeout no longer applies
 
       // Stop camera immediately after enrollment
       Serial.println("[Enrollment] Stopping camera after enrollment complete");
@@ -537,6 +559,22 @@ void handleUARTResponse(String line)
           updateActualMode(1); // Sync actual mode
           updateStatusMsg("Doorbell Active");
           sendDoorbellStatus(true, false); // Camera active
+          return;
+        }
+        // Camera could not enroll the face it saw: end the session the same
+        // way a success would (camera off) instead of leaving it running.
+        if (strcmp(msg, "Enrollment failed - try again") == 0)
+        {
+          Serial.println("[Enrollment] Camera reported enrollment failed");
+          if (enroll_active)
+          {
+            cancelEnrollSession("Enrollment failed");
+          }
+          else
+          {
+            sendUARTCommand("camera_control", "camera_stop");
+            updateStatusMsg("Enrollment failed", true, "Standing By");
+          }
           return;
         }
         Serial.printf("❌ Cam Slave Error: %s\n", msg);

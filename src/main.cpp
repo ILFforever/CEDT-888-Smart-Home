@@ -122,6 +122,10 @@ bool face_recognition_active = false;
 unsigned long camera_session_start_time = 0;
 #define CAMERA_SESSION_TIMEOUT 10000 // 10 seconds of camera per session
 
+// Enrollment session - see ENROLL_TIMEOUT_MS in uart_commands.h
+bool enroll_active = false;
+unsigned long enroll_start_time = 0;
+
 // Dual button hold detection (for system reboot)
 bool both_buttons_hold_handled = false;
 
@@ -631,6 +635,16 @@ void ProcessFrame()
   // The settings page owns the panel while it is open. Ack the frame anyway so
   // the SPI task keeps draining and does not stall behind a full buffer.
   if (isSettingsMenuActive())
+  {
+    spiMaster.ackFrame();
+    return;
+  }
+
+  // Camera is off (or not yet confirmed on): the clock screen owns the video
+  // band. When the camera stops it still sends the few frames already in its
+  // SPI queue; drawing them made the clock and the last frames fight for the
+  // band for a second or more. Ack and drop them instead.
+  if (slave_status < 1)
   {
     spiMaster.ackFrame();
     return;
@@ -1676,10 +1690,14 @@ void updateButtonState(ButtonState &btn, int pin, const char *buttonName)
           }
           else if (strcmp(buttonName, "Call") == 0)
           {
-            // Call button held - stop camera and exit preview mode
+            // Call button held - stop camera and end any face session. Clearing
+            // face_recognition_active too stops checkTimers() later reporting
+            // "Recognition timeout" (and a debug-stats timeout) for a session
+            // the user already ended.
             updateStatusMsg("End call", true, "On Stand By");
             sendUARTCommand("camera_control", "camera_stop");
-            preview_mode_active = false; // Exit preview mode if active
+            preview_mode_active = false;
+            face_recognition_active = false;
           }
         }
       }
@@ -1891,6 +1909,14 @@ void checkTimers()
     sendUARTCommand("camera_control", "camera_stop");
     face_recognition_active = false;
     preview_mode_active = false;
+  }
+
+  // Enrollment ("Add a person") that never saw a face: the camera would wait
+  // forever with enroll armed, so end it here.
+  if (enroll_active && (millis() - enroll_start_time > ENROLL_TIMEOUT_MS))
+  {
+    Serial.println("[TIMEOUT] Enrollment timed out - no face enrolled");
+    cancelEnrollSession("Enrollment timed out");
   }
 
   // Manage UI flow for upload/welcome screen (non-blocking)
