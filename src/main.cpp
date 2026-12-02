@@ -1906,7 +1906,12 @@ void checkTimers()
       Serial.println("[TIMEOUT] Camera session ended - recognition was not started");
       updateStatusMsg("Camera timed out", true, "Standing By");
     }
-    sendUARTCommand("camera_control", "camera_stop");
+    // Someone may have started a live stream from the web app during the
+    // face session; ending the session must not cut that stream off.
+    if (!isStreaming)
+    {
+      sendUARTCommand("camera_control", "camera_stop");
+    }
     face_recognition_active = false;
     preview_mode_active = false;
   }

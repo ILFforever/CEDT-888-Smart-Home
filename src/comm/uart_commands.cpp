@@ -5,6 +5,7 @@
 #include "SPIMaster.h"
 #include "logger.h"
 #include "debug_stats.h"
+#include "streaming_state.h"
 
 // External references
 extern SPIMaster spiMaster;
@@ -549,6 +550,7 @@ void handleUARTResponse(String line)
         {
           slave_status = 0;
           updateActualMode(0); // Sync actual mode
+          isStreaming = false; // no camera, so no stream either
           updateStatusMsg("Doorbell Off", true, "Standing by");
           sendDoorbellStatus(false, false); // Camera inactive
           return;
@@ -558,7 +560,9 @@ void handleUARTResponse(String line)
           slave_status = 1;
           updateActualMode(1); // Sync actual mode
           updateStatusMsg("Doorbell Active");
-          sendDoorbellStatus(true, false); // Camera active
+          // camera_active means "streaming to the backend" to the web app; a
+          // local face scan must not look like a live stream there.
+          sendDoorbellStatus(isStreaming, false);
           return;
         }
         // Camera could not enroll the face it saw: end the session the same
@@ -620,7 +624,10 @@ void handleUARTResponse(String line)
           slave_status = 1;
           updateActualMode(1);
           Serial.print(" [Camera started - status set to 1]");
-          sendDoorbellStatus(true, false); // Camera active
+          // Report the backend stream, not the camera hardware: a face scan
+          // turns the camera on too, and the web app read that as a live
+          // stream (button flipped to Stop, no frames, could not start one).
+          sendDoorbellStatus(isStreaming, false);
         }
       }
       else if (strcmp(msg, "Camera and SPI sender stopped") == 0)
@@ -635,6 +642,8 @@ void handleUARTResponse(String line)
         }
         // Clear face recognition timeout when camera stops
         face_recognition_active = false;
+        // A stopped camera ends any backend stream too
+        isStreaming = false;
       }
       else if (strcmp(msg, "Face recognition started") == 0)
       {
