@@ -1152,11 +1152,6 @@ static void spi_frame_sender_loop()
     uint32_t perf_encode_sum = 0;
     uint32_t perf_detect_start = g_recognition_app->get_detect_count();
 
-    // Capture time of the last frame sent. The loop now polls faster than the
-    // camera produces frames, so without this the same frame would be encoded
-    // and sent again on every pass.
-    struct timeval last_sent_ts = {0, 0};
-
     while (!g_spi_sender_stop_requested)
     {
         frame_start_time = esp_timer_get_time() / 1000; // Convert to ms
@@ -1170,27 +1165,8 @@ static void spi_frame_sender_loop()
         // task without ever blocking and tripped the task watchdog.)
         do
         {
-        // (A zero timestamp means the driver did not set one; never skip then.)
-        if (frame != nullptr &&
-            (frame->timestamp.tv_sec != 0 || frame->timestamp.tv_usec != 0) &&
-            frame->timestamp.tv_sec == last_sent_ts.tv_sec &&
-            frame->timestamp.tv_usec == last_sent_ts.tv_usec)
-        {
-            break; // already handled this one - wait for the next capture
-        }
-        // Backpressure: the LCD decodes ~9 FPS, slower than the camera. When it
-        // has not taken the last frame yet, encoding another only to drop it
-        // costs CPU and PSRAM bandwidth that face detection needs (detection
-        // fell from ~16 to ~9/s when the sender ran flat out). The backend
-        // stream wants every frame, so it is exempt.
-        if (slave_spi_frames_waiting() > 0 && !backend_stream::is_camera_streaming())
-        {
-            break; // LCD still busy - check again next pass
-        }
         if (frame != nullptr && frame->buf != nullptr && frame->len > 0)
         {
-            last_sent_ts = frame->timestamp;
-
             bool encoded = false;
             uint32_t encode_start = esp_timer_get_time() / 1000;
 
@@ -1329,11 +1305,10 @@ static void spi_frame_sender_loop()
             perf_detect_start = detect_now;
         }
 
-        // Short pause between passes. Was 33 ms, which on top of a ~40 ms
-        // encode capped the stream near 13 FPS. Duplicate frames are skipped
-        // above, so polling faster costs little. Kept above zero so lower-
-        // priority work on core 0 (idle task, audio, backend) still runs.
-        vTaskDelay(pdMS_TO_TICKS(5));
+        // Pause between frames. Tried 5 ms (with backpressure / lower priority)
+        // for a higher frame rate, but it cost face detection rate and hub
+        // video streams dropped after a few seconds, so it is back to 33 ms.
+        vTaskDelay(pdMS_TO_TICKS(33));
     }
 }
 
@@ -1387,9 +1362,8 @@ static void start_spi_sender_task()
     g_spi_sender_stop_requested = false;
     g_spi_sender_exited = false;
 
-    // Core 0, priority 1: below the frame-capture task (2) on the same core, so
-    // a ~35 ms encode never holds up capture (and with it, detection).
-    if (xTaskCreatePinnedToCore(spi_frame_sender_task, "spi_sender", 8192, NULL, 1,
+    // Core 0, priority 4 (below camera/recognition tasks)
+    if (xTaskCreatePinnedToCore(spi_frame_sender_task, "spi_sender", 8192, NULL, 4,
                                 &g_spi_sender_task_handle, 0) != pdPASS)
     {
         ESP_LOGE(TAG, "Failed to create SPI sender task");

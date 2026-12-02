@@ -13,10 +13,7 @@ static uint32_t frames_failed = 0;
 static uint32_t frames_dropped = 0;
 
 // FreeRTOS queue and task
-// Kept short on purpose: the LCD shows ~8 FPS, so every queued frame is ~125 ms
-// of extra lag on screen. When full, the oldest frame is dropped (see
-// slave_spi_queue_frame) so the LCD always gets the newest picture.
-#define FRAME_QUEUE_SIZE 2
+#define FRAME_QUEUE_SIZE 5  // Increased to buffer more frames
 static QueueHandle_t frame_queue = nullptr;
 static TaskHandle_t spi_task_handle = nullptr;
 
@@ -232,20 +229,12 @@ esp_err_t slave_spi_queue_frame(uint16_t frame_id, const uint8_t* jpeg_data, uin
         .jpeg_size = jpeg_size
     };
 
-    // Queue full (LCD slower than the camera): drop the OLDEST waiting frame
-    // rather than this one, so what reaches the screen is as fresh as possible.
-    // Counted in frames_dropped (spi_stats) instead of logged per frame.
+    // Try to queue (non-blocking)
     if (xQueueSend(frame_queue, &frame_item, 0) != pdTRUE) {
-        frame_queue_item_t oldest;
-        if (xQueueReceive(frame_queue, &oldest, 0) == pdTRUE) {
-            free(oldest.jpeg_data);
-            frames_dropped++;
-        }
-        if (xQueueSend(frame_queue, &frame_item, 0) != pdTRUE) {
-            free(jpeg_copy);
-            frames_dropped++;
-            return ESP_ERR_NO_MEM;
-        }
+        ESP_LOGW(TAG, "Frame queue full, dropping frame %d", frame_id);
+        free(jpeg_copy);
+        frames_dropped++;
+        return ESP_ERR_NO_MEM;
     }
 
     ESP_LOGD(TAG, "Frame %d queued for sending", frame_id);
@@ -302,9 +291,4 @@ uint32_t slave_spi_get_frames_failed()
 uint32_t slave_spi_get_frames_dropped()
 {
     return frames_dropped;
-}
-
-uint32_t slave_spi_frames_waiting()
-{
-    return frame_queue ? (uint32_t)uxQueueMessagesWaiting(frame_queue) : 0;
 }
