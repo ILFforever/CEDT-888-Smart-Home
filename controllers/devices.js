@@ -2323,6 +2323,86 @@ const getLatestVisitors = async (req, res) => {
   }
 };
 
+// Firebase Storage object path from the public URL handleFaceDetection saves
+// (https://storage.googleapis.com/<bucket>/<path>), or null for any other URL.
+const storagePathFromPublicUrl = (url, bucketName) => {
+  if (typeof url !== 'string') return null;
+  const prefix = `https://storage.googleapis.com/${bucketName}/`;
+  return url.startsWith(prefix) ? decodeURIComponent(url.slice(prefix.length)) : null;
+};
+
+// ============================================================================
+// @route   DELETE /api/v1/devices/:device_id/face-detections/:event_id
+// @desc    Delete one face detection (visitor) and its snapshot image. Used to
+//          clean out bogus entries, e.g. ones a firmware bug recorded.
+// @access  Private (admin only)
+// ============================================================================
+const deleteFaceDetection = async (req, res) => {
+  try {
+    const { device_id, event_id } = req.params;
+    const db = getFirestore();
+    const eventRef = db.collection('devices').doc(device_id)
+      .collection('face_detections').doc(event_id);
+
+    const eventDoc = await eventRef.get();
+    if (!eventDoc.exists) {
+      return res.status(404).json({ status: 'error', message: 'Face detection not found' });
+    }
+
+    // Remove the snapshot first; a failure here must not keep the entry alive
+    let imageDeleted = false;
+    const imageUrl = eventDoc.data().image;
+    if (imageUrl) {
+      try {
+        const bucket = admin.storage().bucket();
+        const path = storagePathFromPublicUrl(imageUrl, bucket.name);
+        // Only ever delete objects this endpoint's own uploads created
+        if (path && path.startsWith(`face_detections/${device_id}/`)) {
+          await bucket.file(path).delete({ ignoreNotFound: true });
+          imageDeleted = true;
+        }
+      } catch (imageError) {
+        console.warn(`[FaceDetection] ${device_id} - Could not delete image for ${event_id}:`, imageError.message);
+      }
+    }
+
+    await eventRef.delete();
+    console.log(`[FaceDetection] ${device_id} - Deleted face detection ${event_id}${imageDeleted ? ' and its image' : ''}`);
+
+    res.json({ status: 'ok', message: 'Face detection deleted', event_id, image_deleted: imageDeleted });
+  } catch (error) {
+    console.error('[FaceDetection] Error deleting face detection:', error);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
+// ============================================================================
+// @route   DELETE /api/v1/devices/:device_id/logs/:log_id
+// @desc    Delete one device log entry
+// @access  Private (admin only)
+// ============================================================================
+const deleteDeviceLog = async (req, res) => {
+  try {
+    const { device_id, log_id } = req.params;
+    const db = getFirestore();
+    const logRef = db.collection('devices').doc(device_id)
+      .collection('device_logs').doc(log_id);
+
+    const logDoc = await logRef.get();
+    if (!logDoc.exists) {
+      return res.status(404).json({ status: 'error', message: 'Log entry not found' });
+    }
+
+    await logRef.delete();
+    console.log(`[DeviceLog] ${device_id} - Deleted log ${log_id}`);
+
+    res.json({ status: 'ok', message: 'Log entry deleted', log_id });
+  } catch (error) {
+    console.error('[DeviceLog] Error deleting log:', error);
+    res.status(500).json({ status: 'error', message: error.message });
+  }
+};
+
 // ============================================================================
 // Hub-Specific Endpoints
 // ============================================================================
@@ -3757,6 +3837,8 @@ module.exports = {
   getDeviceInfo,
   // Visitors
   getLatestVisitors,
+  deleteFaceDetection,
+  deleteDeviceLog,
   // Hub-specific
   getHubSensors,
   sendHubAlert,

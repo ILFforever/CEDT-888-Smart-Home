@@ -43,6 +43,8 @@ const {
   getDeviceInfo,
   // Visitors
   getLatestVisitors,
+  deleteFaceDetection,
+  deleteDeviceLog,
   // Hub-specific
   getHubSensors,
   sendHubAlert,
@@ -332,6 +334,16 @@ router.get('/:device_id/info/device', authenticateDevice, getDeviceInfo);
 // @desc    Get latest visitors (face detections) with images
 // @access  Private (requires user token)
 router.get('/:device_id/visitors/latest', protect, getLatestVisitors);
+
+// @route   DELETE /api/v1/devices/:device_id/face-detections/:event_id
+// @desc    Delete one face detection (visitor) and its snapshot image
+// @access  Private (admin only)
+router.delete('/:device_id/face-detections/:event_id', protect, authorize('admin'), deleteFaceDetection);
+
+// @route   DELETE /api/v1/devices/:device_id/logs/:log_id
+// @desc    Delete one device log entry
+// @access  Private (admin only)
+router.delete('/:device_id/logs/:log_id', protect, authorize('admin'), deleteDeviceLog);
 
 // ============================================================================
 // Hub-Specific Routes
