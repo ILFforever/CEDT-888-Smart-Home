@@ -164,7 +164,7 @@ Behavior:
 
 Destination:
 
-- `http://embedded-smarthome.fly.dev/api/v1/devices/heartbeat`
+- `http://arduino-888.duckdns.org/api/v1/devices/heartbeat`
 
 Triggers:
 

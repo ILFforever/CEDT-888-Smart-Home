@@ -30,7 +30,9 @@ void sendDoorbellStatus(bool camera_active, bool mic_active);
 // Send face detection event asynchronously (NON-BLOCKING)
 // Queues the event to be sent by a background task
 // Returns true if queued successfully, false if queue is full
-bool sendFaceDetectionAsync(bool recognized, const char* name, float confidence, const uint8_t* imageData = nullptr, size_t imageSize = 0);
+// faceId is the camera's face slot (-1 if unknown) so the backend can show the
+// slot's current name even after a rename.
+bool sendFaceDetectionAsync(bool recognized, const char* name, float confidence, const uint8_t* imageData = nullptr, size_t imageSize = 0, int faceId = -1);
 
 // Send face database result to backend (face_count, face_list, face_check)
 void sendFaceDatabaseResult(const char* type, int count = -1, JsonArray faces = JsonArray(), const char* status = nullptr, const char* message = nullptr);

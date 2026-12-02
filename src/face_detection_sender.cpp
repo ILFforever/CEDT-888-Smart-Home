@@ -140,15 +140,16 @@ static void sendFaceDetectionJson(FaceDetectionEvent *event)
     Serial.println("[FaceDetectionSender] (JSON) ✓ Connected for fallback");
 
     // Create JSON payload
-    StaticJsonDocument<256> doc;
+    StaticJsonDocument<320> doc;
     doc["device_id"] = DEVICE_ID;
     doc["recognized"] = event->recognized;
     doc["name"] = event->name;
     doc["confidence"] = event->confidence;
+    doc["face_id"] = event->faceId;
     doc["timestamp"] = event->timestamp;
     doc["image_upload_failed"] = true;
 
-    char payload[256];
+    char payload[320];
     size_t payloadLen = serializeJson(doc, payload, sizeof(payload));
 
     // Send HTTP headers and body
@@ -232,7 +233,7 @@ static void sendFaceDetectionBlocking(FaceDetectionEvent *event)
     snprintf(boundary, sizeof(boundary), "----ESP32Boundary%lu", millis());
 
     // Build form data (fixed buffer, no heap)
-    char formData[640];
+    char formData[768];
     size_t formLen = snprintf(formData, sizeof(formData),
                               "--%s\r\n"
                               "Content-Disposition: form-data; name=\"device_id\"\r\n\r\n"
@@ -247,12 +248,16 @@ static void sendFaceDetectionBlocking(FaceDetectionEvent *event)
                               "Content-Disposition: form-data; name=\"confidence\"\r\n\r\n"
                               "%.2f\r\n"
                               "--%s\r\n"
+                              "Content-Disposition: form-data; name=\"face_id\"\r\n\r\n"
+                              "%d\r\n"
+                              "--%s\r\n"
                               "Content-Disposition: form-data; name=\"timestamp\"\r\n\r\n"
                               "%lu\r\n",
                               boundary, DEVICE_ID,
                               boundary, event->recognized ? "true" : "false",
                               boundary, event->name,
                               boundary, event->confidence,
+                              boundary, event->faceId,
                               boundary, event->timestamp);
 
     // Image header
@@ -560,7 +565,7 @@ void initFaceDetectionSender(uint32_t stackSize, UBaseType_t priority, BaseType_
 }
 
 bool queueFaceDetection(bool recognized, const char *name, float confidence,
-                        const uint8_t *imageData, size_t imageSize)
+                        const uint8_t *imageData, size_t imageSize, int faceId)
 {
     if (faceDetectionQueue == NULL)
     {
@@ -581,6 +586,7 @@ bool queueFaceDetection(bool recognized, const char *name, float confidence,
     strncpy(event.name, name, sizeof(event.name) - 1);
     event.name[sizeof(event.name) - 1] = '\0';
     event.confidence = confidence;
+    event.faceId = faceId;
     event.timestamp = millis();
 
     // Copy image data to heap (freed after sending)

@@ -25,6 +25,8 @@ struct FaceDetectionEvent {
     bool recognized;
     char name[32];
     float confidence;
+    int faceId;          // Camera face slot (>0), -1 if unknown. Lets the
+                         // backend show the slot's *current* name later.
     uint8_t* imageData;  // Dynamically allocated buffer
     size_t imageSize;
     unsigned long timestamp;
@@ -52,10 +54,11 @@ void initFaceDetectionSender(uint32_t stackSize = 6144, UBaseType_t priority = 1
  * @param confidence Recognition confidence (0.0-1.0)
  * @param imageData Pointer to JPEG image data (will be copied)
  * @param imageSize Size of image in bytes
+ * @param faceId Camera face slot ID (-1 if unknown)
  * @return true if queued successfully, false if queue is full
  */
 bool queueFaceDetection(bool recognized, const char* name, float confidence,
-                        const uint8_t* imageData, size_t imageSize);
+                        const uint8_t* imageData, size_t imageSize, int faceId = -1);
 
 /**
  * Get the number of pending face detection events in the queue

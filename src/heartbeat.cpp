@@ -276,12 +276,12 @@ void sendDoorbellStatus(bool camera_active, bool mic_active)
 // Send face detection event asynchronously (NON-BLOCKING)
 // ============================================================================
 bool sendFaceDetectionAsync(bool recognized, const char *name, float confidence,
-                            const uint8_t *imageData, size_t imageSize)
+                            const uint8_t *imageData, size_t imageSize, int faceId)
 {
-  Serial.printf("[Heartbeat] Queueing face detection (async) - recognized: %s, name: %s\n",
-                recognized ? "Yes" : "No", name);
+  Serial.printf("[Heartbeat] Queueing face detection (async) - recognized: %s, name: %s, id: %d\n",
+                recognized ? "Yes" : "No", name, faceId);
 
-  bool success = queueFaceDetection(recognized, name, confidence, imageData, imageSize);
+  bool success = queueFaceDetection(recognized, name, confidence, imageData, imageSize, faceId);
 
   if (success)
   {
@@ -692,6 +692,9 @@ bool executeCommand(String action, JsonObject params)
       const char *newName = params["new_name"];
       Serial.printf("[Commands] Renaming face ID %d to: %s\n", faceId, newName);
       sendRenameFace(faceId, newName);
+      // Refresh the backend's copy of the names; it uses it to label past visitors
+      delay(250);
+      sendUARTCommand("list_faces");
       return true;
     }
     else
@@ -708,6 +711,9 @@ bool executeCommand(String action, JsonObject params)
       const char *name = params["name"];
       Serial.printf("[Commands] Setting name for face ID %d to: %s\n", faceId, name);
       sendSetName(faceId, name);
+      // Refresh the backend's copy of the names; it uses it to label past visitors
+      delay(250);
+      sendUARTCommand("list_faces");
       return true;
     }
     else
@@ -720,6 +726,10 @@ bool executeCommand(String action, JsonObject params)
   {
     Serial.println("[Commands] Deleting last enrolled face");
     sendDeleteLastFace();
+    // Refresh the backend's copy of the names. The camera handles UART
+    // commands in order, so this runs after its delete finishes.
+    delay(250);
+    sendUARTCommand("list_faces");
     return true;
   }
 

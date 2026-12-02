@@ -340,11 +340,11 @@ void handleUARTResponse(String line)
 
       // STEP 3: Queue upload (copies frame data internally)
       Serial.println("[FaceDetection] Queueing upload to backend");
-      bool queued = sendFaceDetectionAsync(recognized, name, confidence, frameData, frameSize);
+      bool queued = sendFaceDetectionAsync(recognized, name, confidence, frameData, frameSize, id);
       if (!queued && frameData != nullptr && frameSize > 0)
       {
         Serial.println("[FaceDetection] Image queue failed, retrying metadata-only result");
-        sendFaceDetectionAsync(recognized, name, confidence, nullptr, 0);
+        sendFaceDetectionAsync(recognized, name, confidence, nullptr, 0, id);
       }
 
       // STEP 4: Free SPI buffer immediately after copying (critical for memory)
@@ -394,6 +394,9 @@ void handleUARTResponse(String line)
 
       // Play success sound
       sendUART2Command("play", "success");
+
+      // Refresh the backend's copy of the names; it uses it to label past visitors
+      sendUARTCommand("list_faces");
     }
     return;
   }
