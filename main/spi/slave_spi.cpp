@@ -13,7 +13,10 @@ static uint32_t frames_failed = 0;
 static uint32_t frames_dropped = 0;
 
 // FreeRTOS queue and task
-#define FRAME_QUEUE_SIZE 5  // Increased to buffer more frames
+// Kept short on purpose: the LCD shows ~8 FPS, so every queued frame is ~125 ms
+// of extra lag on screen. When full, the oldest frame is dropped (see
+// slave_spi_queue_frame) so the LCD always gets the newest picture.
+#define FRAME_QUEUE_SIZE 2
 static QueueHandle_t frame_queue = nullptr;
 static TaskHandle_t spi_task_handle = nullptr;
 
@@ -229,16 +232,41 @@ esp_err_t slave_spi_queue_frame(uint16_t frame_id, const uint8_t* jpeg_data, uin
         .jpeg_size = jpeg_size
     };
 
-    // Try to queue (non-blocking)
+    // Queue full (LCD slower than the camera): drop the OLDEST waiting frame
+    // rather than this one, so what reaches the screen is as fresh as possible.
+    // Counted in frames_dropped (spi_stats) instead of logged per frame.
     if (xQueueSend(frame_queue, &frame_item, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "Frame queue full, dropping frame %d", frame_id);
-        free(jpeg_copy);
-        frames_dropped++;
-        return ESP_ERR_NO_MEM;
+        frame_queue_item_t oldest;
+        if (xQueueReceive(frame_queue, &oldest, 0) == pdTRUE) {
+            free(oldest.jpeg_data);
+            frames_dropped++;
+        }
+        if (xQueueSend(frame_queue, &frame_item, 0) != pdTRUE) {
+            free(jpeg_copy);
+            frames_dropped++;
+            return ESP_ERR_NO_MEM;
+        }
     }
 
     ESP_LOGD(TAG, "Frame %d queued for sending", frame_id);
     return ESP_OK;
+}
+
+uint32_t slave_spi_flush_queue()
+{
+    if (frame_queue == nullptr) {
+        return 0;
+    }
+
+    // The SPI task keeps running; this only empties what is waiting for it.
+    // A frame it has already taken off the queue still finishes sending.
+    uint32_t flushed = 0;
+    frame_queue_item_t frame_item;
+    while (xQueueReceive(frame_queue, &frame_item, 0) == pdTRUE) {
+        free(frame_item.jpeg_data);
+        flushed++;
+    }
+    return flushed;
 }
 
 void slave_spi_stop()

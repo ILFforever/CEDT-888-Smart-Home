@@ -93,12 +93,11 @@ bool FaceDbReader::ensure_initialized()
 
 void FaceDbReader::print_all_faces()
 {
-    if (!ensure_initialized()) {
+    int face_count = read_face_count_from_header();
+    if (face_count < 0) {
         ESP_LOGW(TAG, "Cannot print faces - database not available yet");
         return;
     }
-
-    int face_count = m_recognizer->get_num_feats();
     
     ESP_LOGI(TAG, "===========================================");
     ESP_LOGI(TAG, "ESP-WHO Face Database Contents");
@@ -128,27 +127,34 @@ void FaceDbReader::print_all_faces()
     ESP_LOGI(TAG, "===========================================");
 }
 
-int FaceDbReader::get_face_count()
+int FaceDbReader::read_face_count_from_header()
 {
-    if (!ensure_initialized()) {
-        ESP_LOGD(TAG, "Cannot get face count - database not available yet");
-        return 0;
+    FILE *f = fopen(m_db_path, "rb");
+    if (!f) {
+        ESP_LOGD(TAG, "Database file not found: %s", m_db_path);
+        return -1;
     }
 
-    return m_recognizer->get_num_feats();
+    dl::recognition::database_meta meta = {};
+    const size_t n = fread(&meta, sizeof(meta), 1, f);
+    fclose(f);
+
+    if (n != 1 || meta.feat_len == 0 || meta.num_feats_valid > meta.num_feats_total) {
+        ESP_LOGW(TAG, "Database header unreadable or invalid: %s", m_db_path);
+        return -1;
+    }
+    return meta.num_feats_valid;
+}
+
+int FaceDbReader::get_face_count()
+{
+    const int count = read_face_count_from_header();
+    return count < 0 ? 0 : count;
 }
 
 bool FaceDbReader::is_database_valid()
 {
-    // Check if database file exists
-    struct stat st;
-    if (stat(m_db_path, &st) != 0) {
-        ESP_LOGD(TAG, "Database file not found: %s", m_db_path);
-        return false;
-    }
-
-    // Try to ensure recognizer is initialized
-    return ensure_initialized();
+    return read_face_count_from_header() >= 0;
 }
 
 void FaceDbReader::reinitialize()
@@ -330,47 +336,6 @@ void FaceDbReader::trigger_enroll(const char* name)
 std::string FaceDbReader::get_names_file_path()
 {
     return std::string(m_names_file_path);
-}
-
-esp_err_t FaceDbReader::delete_last_name()
-{
-    // Don't call ensure_initialized() here because it would reinitialize the recognizer
-    // and read the updated (reduced) face count from disk, which would give us the wrong ID
-    // Instead, use the recognizer if available, or find the highest ID in the name table
-
-    int id_to_delete = 0;
-
-    if (m_recognizer) {
-        // Get current face count from the IN-MEMORY recognizer
-        // This should be called AFTER ESP-WHO delete_last, so face_count is already reduced
-        int face_count = m_recognizer->get_num_feats();
-
-        // After delete_last in ESP-WHO, the face_count will be one less
-        // So we need to delete the name mapping for face_count + 1
-        id_to_delete = face_count + 1;
-        ESP_LOGI(TAG, "Current face count after deletion: %d, deleting name for ID: %d", face_count, id_to_delete);
-    } else {
-        ESP_LOGE(TAG, "Recognizer not available - cannot determine which face ID was deleted");
-        ESP_LOGW(TAG, "Name mapping NOT deleted (we don't know which ID to delete)");
-        return ESP_FAIL;
-    }
-
-    if (id_to_delete == 0) {
-        ESP_LOGW(TAG, "No face ID to delete (database may be empty)");
-        return ESP_OK;
-    }
-
-    // Check if this ID exists in name table
-    auto it = m_name_table.find(id_to_delete);
-    if (it != m_name_table.end()) {
-        ESP_LOGI(TAG, "Deleting name for ID %d: %s", id_to_delete, it->second.c_str());
-        m_name_table.erase(it);
-        save_name_table();
-        return ESP_OK;
-    } else {
-        ESP_LOGI(TAG, "No name mapping found for ID %d (this is OK if face was unnamed)", id_to_delete);
-        return ESP_OK;
-    }
 }
 
 esp_err_t FaceDbReader::clear_all_names()

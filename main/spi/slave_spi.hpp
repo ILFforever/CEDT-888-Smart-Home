@@ -64,6 +64,14 @@ uint32_t slave_spi_get_frames_failed();
 uint32_t slave_spi_get_frames_dropped();
 
 /**
+ * Drop every frame still waiting to be sent, without stopping the SPI task.
+ * Called on camera_stop so the LCD does not get a burst of stale frames
+ * after the camera has been switched off.
+ * @return Number of frames dropped
+ */
+uint32_t slave_spi_flush_queue();
+
+/**
  * Stop SPI task
  */
 void slave_spi_stop();

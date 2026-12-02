@@ -47,13 +47,6 @@ public:
     void reinitialize();
 
     /**
-     * Delete name mapping for the last face ID
-     * Call this when deleting the last enrolled face
-     * @return ESP_OK on success
-     */
-    esp_err_t delete_last_name();
-
-    /**
      * Clear all name mappings and delete the names file
      * Call this when resetting the entire database
      * @return ESP_OK on success
@@ -91,6 +84,13 @@ private:
     void cleanup_recognizer();
     bool init_recognizer();  // Returns true if successful
     bool ensure_initialized(); // Lazy init on first use
+
+    // Reads the face count straight from the database file's header
+    // (esp-dl database_meta). Returns -1 if the file is missing or unreadable.
+    // Far cheaper than ensure_initialized(), which builds a whole
+    // HumanFaceRecognizer - including loading the feature model from flash -
+    // just to ask for the count.
+    int read_face_count_from_header();
 
     // Name table management
     void load_name_table();

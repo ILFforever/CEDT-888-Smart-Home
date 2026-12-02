@@ -1,106 +1,133 @@
 #include "JpegEncoder.hpp"
+#include "esp_heap_caps.h"
+#include <cstdlib>
 
-RawJpegEncoder::RawJpegEncoder(int quality) : quality_(quality), encoder_handle_(nullptr) {
-    ESP_LOGI(TAG, "JPEG encoder ready (quality=%d, HW for YUV/GRAY, SW for RGB565)", quality);
+RawJpegEncoder::RawJpegEncoder(int quality) : quality_(quality)
+{
+    ESP_LOGI(TAG, "JPEG encoder ready (quality=%d)", quality);
 }
 
-jpeg_pixel_format_t RawJpegEncoder::toJpegPixFormat(PixelFormat fmt) const {
-    switch(fmt) {
-        case PixelFormat::RGB565:   return JPEG_PIXEL_FORMAT_RGB565_LE;
-        case PixelFormat::RGB888:   return JPEG_PIXEL_FORMAT_RGB888;
-        case PixelFormat::GRAYSCALE:return JPEG_PIXEL_FORMAT_GRAY;
-        case PixelFormat::YUV422:   return JPEG_PIXEL_FORMAT_YCbYCr;
-        default:                    return JPEG_PIXEL_FORMAT_RGB888;
+RawJpegEncoder::~RawJpegEncoder()
+{
+    closeEncoder();
+    free(rgb888_buf_);
+    free(out_buf_);
+}
+
+jpeg_pixel_format_t RawJpegEncoder::toJpegPixFormat(PixelFormat fmt) const
+{
+    switch (fmt) {
+        case PixelFormat::RGB888:    return JPEG_PIXEL_FORMAT_RGB888;
+        case PixelFormat::GRAYSCALE: return JPEG_PIXEL_FORMAT_GRAY;
+        case PixelFormat::YUV422:    return JPEG_PIXEL_FORMAT_YCbYCr;
+        // RGB565 is converted to RGB888 before it gets here: esp_new_jpeg
+        // 0.6.x supports RGB565 for decoding only.
+        default:                     return JPEG_PIXEL_FORMAT_RGB888;
     }
 }
 
-pixformat_t RawJpegEncoder::toPixFormat(PixelFormat fmt) const {
-    switch(fmt) {
-        case PixelFormat::RGB565:   return PIXFORMAT_RGB565;
-        case PixelFormat::GRAYSCALE:return PIXFORMAT_GRAYSCALE;
-        case PixelFormat::YUV422:   return PIXFORMAT_YUV422;
-        default:                    return PIXFORMAT_RGB565;
+// Grows buf to at least `need` bytes. Prefers PSRAM (these buffers are large),
+// falls back to any 8-bit memory. Never zero-fills.
+bool RawJpegEncoder::ensureBuffer(uint8_t *&buf, size_t &cap, size_t need)
+{
+    if (cap >= need && buf != nullptr) {
+        return true;
+    }
+
+    free(buf);
+    buf = static_cast<uint8_t *>(heap_caps_malloc(need, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (buf == nullptr) {
+        buf = static_cast<uint8_t *>(malloc(need));
+    }
+    cap = buf ? need : 0;
+    return buf != nullptr;
+}
+
+void RawJpegEncoder::closeEncoder()
+{
+    if (encoder_handle_ != nullptr) {
+        jpeg_enc_close(encoder_handle_);
+        encoder_handle_ = nullptr;
     }
 }
 
-unsigned int RawJpegEncoder::encodeCallback(void *arg, size_t index, const void *data, size_t len) {
-    auto *self = reinterpret_cast<RawJpegEncoder *>(arg);
-    if (!data || len == 0) return 0;
-
-    size_t old_size = self->buffer_.size();
-    self->buffer_.resize(old_size + len);
-    memcpy(self->buffer_.data() + old_size, data, len);
-    return len;
-}
-
-bool RawJpegEncoder::encode(const uint8_t *src, size_t src_len, int width, int height, PixelFormat fmt) {
-    if (!src || width <= 0 || height <= 0) return false;
-
-    buffer_.clear();
-
-    // Convert RGB565 to RGB888 for hardware encoder
-    uint8_t* rgb888_buf = nullptr;
-    if (fmt == PixelFormat::RGB565) {
-        // Allocate RGB888 buffer (3 bytes per pixel)
-        size_t rgb888_size = width * height * 3;
-        rgb888_buf = (uint8_t*)malloc(rgb888_size);
-        if (!rgb888_buf) {
-            ESP_LOGE(TAG, "Failed to allocate RGB888 buffer");
-            return false;
-        }
-
-        // Convert RGB565 to RGB888
-        bool conv_ok = fmt2rgb888(const_cast<uint8_t*>(src), src_len, PIXFORMAT_RGB565,
-                                   rgb888_buf);
-        if (!conv_ok) {
-            ESP_LOGE(TAG, "RGB565->RGB888 conversion failed");
-            free(rgb888_buf);
-            return false;
-        }
-
-        // Update pointers for hardware encoder
-        src = rgb888_buf;
-        src_len = rgb888_size;
-        fmt = PixelFormat::RGB888;  // Treat as RGB888 now
+bool RawJpegEncoder::ensureEncoder(int width, int height, jpeg_pixel_format_t src_type)
+{
+    if (encoder_handle_ != nullptr && width == enc_width_ && height == enc_height_ &&
+        src_type == enc_src_type_) {
+        return true;
     }
 
-    // Use hardware encoder for YUV422 and GRAYSCALE
+    closeEncoder();
+
     jpeg_enc_config_t enc_config = DEFAULT_JPEG_ENC_CONFIG();
     enc_config.width = width;
     enc_config.height = height;
-    enc_config.src_type = toJpegPixFormat(fmt);
-    enc_config.subsampling = JPEG_SUBSAMPLE_420;
+    enc_config.src_type = src_type;
+    enc_config.subsampling = (src_type == JPEG_PIXEL_FORMAT_GRAY) ? JPEG_SUBSAMPLE_GRAY : JPEG_SUBSAMPLE_420;
     enc_config.quality = quality_;
     enc_config.rotate = JPEG_ROTATE_0D;
     enc_config.task_enable = false;
 
-    jpeg_enc_handle_t encoder = nullptr;
-    jpeg_error_t ret = jpeg_enc_open(&enc_config, &encoder);
+    jpeg_error_t ret = jpeg_enc_open(&enc_config, &encoder_handle_);
     if (ret != JPEG_ERR_OK) {
-        ESP_LOGE(TAG, "Failed to open HW JPEG encoder: %d", ret);
+        ESP_LOGE(TAG, "Failed to open JPEG encoder: %d", ret);
+        encoder_handle_ = nullptr;
         return false;
     }
 
-    int max_output_size = width * height * 2;
-    buffer_.resize(max_output_size);
+    enc_width_ = width;
+    enc_height_ = height;
+    enc_src_type_ = src_type;
+    ESP_LOGI(TAG, "JPEG encoder opened for %dx%d (src type %d)", width, height, (int)src_type);
+    return true;
+}
+
+bool RawJpegEncoder::encode(const uint8_t *src, size_t src_len, int width, int height, PixelFormat fmt)
+{
+    out_size_ = 0;
+    if (!src || width <= 0 || height <= 0) {
+        return false;
+    }
+
+    const size_t pixels = static_cast<size_t>(width) * height;
+
+    // RGB565 -> RGB888 into the reusable buffer
+    if (fmt == PixelFormat::RGB565) {
+        if (!ensureBuffer(rgb888_buf_, rgb888_cap_, pixels * 3)) {
+            ESP_LOGE(TAG, "Failed to allocate RGB888 buffer (%u bytes)", (unsigned)(pixels * 3));
+            return false;
+        }
+        if (!fmt2rgb888(const_cast<uint8_t *>(src), src_len, PIXFORMAT_RGB565, rgb888_buf_)) {
+            ESP_LOGE(TAG, "RGB565->RGB888 conversion failed");
+            return false;
+        }
+        src = rgb888_buf_;
+        src_len = pixels * 3;
+        fmt = PixelFormat::RGB888;
+    }
+
+    if (!ensureEncoder(width, height, toJpegPixFormat(fmt))) {
+        return false;
+    }
+
+    // A JPEG at these quality settings is far smaller than 2 bytes/pixel
+    const size_t max_output_size = pixels * 2;
+    if (!ensureBuffer(out_buf_, out_cap_, max_output_size)) {
+        ESP_LOGE(TAG, "Failed to allocate JPEG output buffer (%u bytes)", (unsigned)max_output_size);
+        return false;
+    }
 
     int output_size = 0;
-    ret = jpeg_enc_process(encoder, src, src_len, buffer_.data(), max_output_size, &output_size);
-    jpeg_enc_close(encoder);
-
-    if (ret != JPEG_ERR_OK) {
-        ESP_LOGE(TAG, "Hardware JPEG encode failed: %d", ret);
-        buffer_.clear();
+    jpeg_error_t ret = jpeg_enc_process(encoder_handle_, src, src_len, out_buf_,
+                                        static_cast<int>(out_cap_), &output_size);
+    if (ret != JPEG_ERR_OK || output_size <= 0) {
+        ESP_LOGE(TAG, "JPEG encode failed: %d", ret);
+        // Reopen next time in case the handle is left in a bad state
+        closeEncoder();
         return false;
     }
 
-    buffer_.resize(output_size);
-    ESP_LOGD(TAG, "Hardware JPEG encoded: %d bytes", output_size);
-
-    // Free temporary RGB888 buffer if we allocated it
-    if (rgb888_buf) {
-        free(rgb888_buf);
-    }
-
+    out_size_ = static_cast<size_t>(output_size);
     return true;
 }

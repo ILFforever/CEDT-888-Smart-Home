@@ -5,6 +5,8 @@
 #include "uart/uart_comm.hpp"
 #include "recognition/face_db_reader.hpp"
 #include <atomic>
+#include <mutex>
+#include <string>
 
 #define LED_PIN GPIO_NUM_21
 
@@ -29,11 +31,13 @@ public:
     // Set face DB reader for getting names
     void set_face_db_reader(recognition::FaceDbReader* reader) { m_face_db_reader = reader; }
 
-    // Set pending name to apply after next recognition (for recognize-and-name workflow)
-    void set_pending_recognition_name(const char* name);
-
-    // Get pending name (for debugging)
-    const char* get_pending_recognition_name() const { return m_pending_name; }
+    // Names waiting to be applied by the next enroll / recognize result. They are
+    // kept apart so an enroll name can never be applied to a recognized face
+    // (and the reverse). Each is copied, consumed by the first result of its
+    // kind, and ignored once older than PENDING_NAME_TTL_MS. Pass nullptr to
+    // clear - the plain enroll_face / recognize_face commands do this.
+    void set_pending_enroll_name(const char* name);
+    void set_pending_recognize_name(const char* name);
 
     // Number of face-detection inferences run so far. ESP-WHO calls the detect
     // callback once per inference (faces found or not), so the rate of change
@@ -45,11 +49,26 @@ protected:
     void detect_result_cb(const detect::WhoDetect::result_t &result);
 
 private:
+    // Enrollment window on the camera is 10 s; allow some slack
+    static constexpr uint32_t PENDING_NAME_TTL_MS = 15000;
+
+    struct PendingName {
+        std::string name;
+        uint32_t set_ms = 0;
+        bool active = false;
+    };
+
     void init_led();
+    void set_pending(PendingName &slot, const char* name, const char* kind);
+    // Returns the pending name (and clears the slot) if one is set and fresh
+    bool take_pending(PendingName &slot, std::string &out);
+
     button::WhoRecognitionButton* m_recognition_button;
     uart::UartComm* m_uart;
     recognition::FaceDbReader* m_face_db_reader;
-    const char* m_pending_name;
+    std::mutex m_pending_mutex;
+    PendingName m_pending_enroll;
+    PendingName m_pending_recognize;
     std::atomic<uint32_t> m_detect_count{0};
 };
 

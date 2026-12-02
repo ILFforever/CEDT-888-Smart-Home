@@ -39,6 +39,9 @@ void start_camera_task(void *pvParameters);
 void pause_face_detection();
 // static void stats_task(void *pvParameters);
 static void spi_frame_sender_task(void *pvParameters);
+static bool stop_spi_sender_task();
+static void start_spi_sender_task();
+static int delete_last_face_and_name();
 static void audio_streamer_task(void *pvParameters);
 static esp_err_t init_backend_streaming();
 
@@ -54,6 +57,9 @@ static FaceDbReader *g_face_db_reader = nullptr;
 static I2SMicrophoneArduino *g_microphone = nullptr;
 static bool g_camera_running = false;
 static TaskHandle_t g_spi_sender_task_handle = nullptr;
+// Cooperative stop for spi_frame_sender_task (see stop_spi_sender_task)
+static volatile bool g_spi_sender_stop_requested = false;
+static volatile bool g_spi_sender_exited = false;
 static TaskHandle_t g_audio_streamer_task_handle = nullptr;
 static uint16_t g_frame_id = 0;
 
@@ -70,12 +76,6 @@ static void reset_perf_stats()
     g_perf_detect_fps = 0.0f;
     g_perf_encode_ms = 0;
 }
-
-// Pending name assignment for recognize-and-name workflow
-static char *g_pending_recognition_name = nullptr;
-
-// Pending name assignment for enroll-and-name workflow
-static char *g_pending_enrollment_name = nullptr;
 
 // ============================================================
 // Main Entry Point
@@ -298,16 +298,8 @@ void create_uart_commands()
                 return;
             }
 
-            // Start SPI frame sender task on Core 0 with larger stack for audio buffers
-            xTaskCreatePinnedToCore(
-                spi_frame_sender_task,
-                "spi_sender",
-                8192,  // Increased from 4096 to 8192 for audio buffers
-                NULL,
-                4,  // Priority 4 (below camera/recognition tasks)
-                &g_spi_sender_task_handle,
-                0   // Core 0
-            );
+            // Start SPI frame sender task on Core 0
+            start_spi_sender_task();
 
             g_camera_running = true;
 
@@ -320,10 +312,14 @@ void create_uart_commands()
                 return;
             }
 
-            // Stop SPI sender task first
-            if (g_spi_sender_task_handle != nullptr) {
-                vTaskDelete(g_spi_sender_task_handle);
-                g_spi_sender_task_handle = nullptr;
+            // Stop SPI sender task first (waits for it to exit cleanly)
+            stop_spi_sender_task();
+
+            // Drop frames already queued for the LCD. Without this the SPI task
+            // keeps sending up to FRAME_QUEUE_SIZE stale frames after the stop.
+            uint32_t flushed = slave_spi_flush_queue();
+            if (flushed > 0) {
+                ESP_LOGI(TAG, "Dropped %lu queued SPI frames on camera_stop", (unsigned long)flushed);
             }
 
             // Enter standby mode (this handles camera shutdown)
@@ -396,6 +392,10 @@ void create_uart_commands()
     g_uart->register_command("enroll_face", [](const char *cmd, cJSON *params)
                              {
         if (g_button_handler) {
+            // A plain enroll must not pick up a name left by an earlier enroll_and_name
+            if (g_recognition_app) {
+                g_recognition_app->set_pending_enroll_name(nullptr);
+            }
             g_button_handler->trigger_enroll();
             g_uart->send_status("ok", "Enrollment mode activated. Present face within 10 seconds.");
         } else {
@@ -424,14 +424,8 @@ void create_uart_commands()
 
         const char* name = name_obj->valuestring;
 
-        // Store the pending enrollment name in the global variable
-        if (g_pending_enrollment_name) {
-            free(g_pending_enrollment_name);
-        }
-        g_pending_enrollment_name = strdup(name);
-
-        // Set the pending name in the recognition app (will be used in enrollment callback)
-        g_recognition_app->set_pending_recognition_name(g_pending_enrollment_name);
+        // The app copies the name; it is applied only to the next enrollment
+        g_recognition_app->set_pending_enroll_name(name);
 
         // Trigger enrollment
         g_button_handler->trigger_enroll();
@@ -444,6 +438,10 @@ void create_uart_commands()
     g_uart->register_command("recognize_face", [](const char *cmd, cJSON *params)
                              {
         if (g_button_handler) {
+            // A plain recognize (doorbell press) must never rename anyone
+            if (g_recognition_app) {
+                g_recognition_app->set_pending_recognize_name(nullptr);
+            }
             g_button_handler->trigger_recognize();
             g_uart->send_status("ok", "Recognition triggered. Present face now.");
         } else {
@@ -479,21 +477,8 @@ void create_uart_commands()
         const char* name = name_obj->valuestring;
         ESP_LOGI(TAG, "Name to assign: '%s'", name);
 
-        // Store the pending name in the global variable
-        if (g_pending_recognition_name) {
-            ESP_LOGW(TAG, "Freeing previous pending name: '%s'", g_pending_recognition_name);
-            free(g_pending_recognition_name);
-        }
-        g_pending_recognition_name = strdup(name);
-        ESP_LOGI(TAG, "Global pending name set to: '%s'", g_pending_recognition_name);
-
-        // Set the pending name in the recognition app
-        g_recognition_app->set_pending_recognition_name(g_pending_recognition_name);
-        ESP_LOGI(TAG, "Pending name passed to recognition app");
-
-        // Verify it was set
-        const char* verify = g_recognition_app->get_pending_recognition_name();
-        ESP_LOGI(TAG, "Verification - app pending name: '%s'", verify ? verify : "(null)");
+        // The app copies the name; it is applied only to the next recognition
+        g_recognition_app->set_pending_recognize_name(name);
 
         // Trigger recognition
         g_button_handler->trigger_recognize();
@@ -536,26 +521,18 @@ void create_uart_commands()
 
         ESP_LOGI(TAG, "Triggering deletion of last enrolled face...");
 
-        // This sends an event to the recognition task to delete the last face.
-        g_button_handler->trigger_delete();
-
-        // Deletion in ESP-WHO is asynchronous. We need to wait for it to complete
-        // before deleting our corresponding name mapping, otherwise the wrong ID may be deleted.
-        ESP_LOGI(TAG, "Waiting for ESP-WHO deletion to process...");
-        vTaskDelay(pdMS_TO_TICKS(200));
-
-        // Now, delete the corresponding name mapping from our separate database.
-        esp_err_t ret = g_face_db_reader->delete_last_name();
-        if (ret == ESP_OK)
+        const int result = delete_last_face_and_name();
+        if (result > 0)
         {
-            ESP_LOGI(TAG, "Name mapping deleted successfully.");
             g_uart->send_status("ok", "Deleted last enrolled face and its name.");
+        }
+        else if (result == 0)
+        {
+            g_uart->send_status("warning", "No enrolled faces to delete.");
         }
         else
         {
-            // This can happen if no name was ever assigned to the deleted face.
-            ESP_LOGW(TAG, "Failed to delete name mapping (it may not have existed).");
-            g_uart->send_status("warning", "Face deleted, but no corresponding name mapping was found to delete.");
+            g_uart->send_status("error", "Delete did not complete - names left unchanged.");
         }
 
         // If recognition was off before, turn it back off to prevent unwanted recognitions.
@@ -924,17 +901,7 @@ void create_uart_commands()
                 }
 
                 // Create SPI frame sender task
-                if (g_spi_sender_task_handle == nullptr)
-                {
-                    xTaskCreatePinnedToCore(
-                        spi_frame_sender_task,
-                        "spi_sender",
-                        8192,
-                        NULL,
-                        4,
-                        &g_spi_sender_task_handle,
-                        0);
-                }
+                start_spi_sender_task();
                 g_camera_running = true;
 
                 // Wait for camera to stabilize
@@ -1074,18 +1041,51 @@ void recognize_face()
     }
 }
 
-void delete_last_face()
+// Deletes the last enrolled face and the name stored for it. The recognition
+// task must be running (it performs the delete).
+// Returns 1 = face and name deleted, 0 = no faces enrolled, -1 = delete not seen.
+static int delete_last_face_and_name()
 {
-    if (g_button_handler)
+    if (!g_button_handler || !g_face_db_reader)
     {
-        g_button_handler->trigger_delete();
+        return -1;
     }
 
-    // Also delete the name mapping
-    if (g_face_db_reader)
+    // Count from disk BEFORE deleting. ESP-WHO numbers faces 1..N and only
+    // ever removes the last one, so the face that goes is ID count_before.
+    // (Counting afterwards from a cached copy picked the wrong ID, so the
+    // deleted person's name stayed and was inherited by the next enrollment.)
+    const int count_before = g_face_db_reader->get_face_count();
+    if (count_before <= 0)
     {
-        g_face_db_reader->delete_last_name();
+        ESP_LOGW(TAG, "No enrolled faces to delete");
+        return 0;
     }
+
+    g_button_handler->trigger_delete();
+
+    // The delete runs on the recognition task; wait until the database file
+    // shows it before touching the names.
+    for (int attempt = 0; attempt < 5; attempt++)
+    {
+        vTaskDelay(pdMS_TO_TICKS(200));
+        const int count_now = g_face_db_reader->get_face_count();
+        if (count_now < count_before)
+        {
+            g_face_db_reader->set_name(count_before, nullptr); // no-op if it had no name
+            ESP_LOGI(TAG, "Deleted face ID %d and its name (%d -> %d faces)",
+                     count_before, count_before, count_now);
+            return 1;
+        }
+    }
+
+    ESP_LOGW(TAG, "Face count still %d after delete - names left unchanged", count_before);
+    return -1;
+}
+
+void delete_last_face()
+{
+    delete_last_face_and_name();
 }
 
 void pause_face_detection()
@@ -1133,11 +1133,12 @@ bool is_in_standby()
     return false;
 }
 
-// Task that continuously grabs camera frames, encodes to JPEG, and sends over SPI
-static void spi_frame_sender_task(void *pvParameters)
+// Grabs camera frames, encodes to JPEG and queues them for SPI until asked to
+// stop. Returning (rather than being vTaskDelete'd from outside) lets the
+// encoder's buffers be freed and guarantees the task is not holding the frame
+// node's mutex or a heap allocation when it goes away.
+static void spi_frame_sender_loop()
 {
-    ESP_LOGI(TAG, "SPI frame sender task started on Core %d", xPortGetCoreID());
-
     auto frame_cap_node = g_frame_cap->get_last_node();
     RawJpegEncoder encoder(50); // JPEG quality 0 - Lower quality for better FPS
 
@@ -1151,15 +1152,36 @@ static void spi_frame_sender_task(void *pvParameters)
     uint32_t perf_encode_sum = 0;
     uint32_t perf_detect_start = g_recognition_app->get_detect_count();
 
-    while (true)
+    // Capture time of the last frame sent. The loop now polls faster than the
+    // camera produces frames, so without this the same frame would be encoded
+    // and sent again on every pass.
+    struct timeval last_sent_ts = {0, 0};
+
+    while (!g_spi_sender_stop_requested)
     {
         frame_start_time = esp_timer_get_time() / 1000; // Convert to ms
 
         // Peek at the latest frame
         who::cam::cam_fb_t *frame = frame_cap_node->cam_fb_peek(-1);
 
+        // Frame handling sits in a do/while(false) so a bad frame can `break`
+        // out and still reach the pacing delay below. (It used `continue`,
+        // which skipped the delay: repeated encode failures then spun this
+        // task without ever blocking and tripped the task watchdog.)
+        do
+        {
+        // (A zero timestamp means the driver did not set one; never skip then.)
+        if (frame != nullptr &&
+            (frame->timestamp.tv_sec != 0 || frame->timestamp.tv_usec != 0) &&
+            frame->timestamp.tv_sec == last_sent_ts.tv_sec &&
+            frame->timestamp.tv_usec == last_sent_ts.tv_usec)
+        {
+            break; // already handled this one - wait for the next capture
+        }
         if (frame != nullptr && frame->buf != nullptr && frame->len > 0)
         {
+            last_sent_ts = frame->timestamp;
+
             bool encoded = false;
             uint32_t encode_start = esp_timer_get_time() / 1000;
 
@@ -1192,7 +1214,7 @@ static void spi_frame_sender_task(void *pvParameters)
                 {
                     ESP_LOGW(TAG, "JPEG encoding failed, skipping frame");
                     // frame_cap_node->cam_fb_skip(1); // mark frame consumed
-                    continue;
+                    break; // leave the do/while; the pacing delay still runs
                 }
             }
             else
@@ -1209,7 +1231,7 @@ static void spi_frame_sender_task(void *pvParameters)
                 {
                     ESP_LOGW(TAG, "Copying JPEG frame failed, skipping");
                     // frame_cap_node->cam_fb_skip(1);
-                    continue;
+                    break; // leave the do/while; the pacing delay still runs
                 }
             }
 
@@ -1220,7 +1242,7 @@ static void spi_frame_sender_task(void *pvParameters)
             if (jpeg_size < 10)
             {
                 ESP_LOGW(TAG, "JPEG too small: %zu bytes", jpeg_size);
-                continue;
+                break; // leave the do/while; the pacing delay still runs
             }
 
             // Check JPEG markers
@@ -1238,7 +1260,7 @@ static void spi_frame_sender_task(void *pvParameters)
             if (!has_start || !has_end)
             {
                 ESP_LOGW(TAG, "JPEG validation failed, skipping frame");
-                continue;
+                break; // leave the do/while; the pacing delay still runs
             }
 
             // Send JPEG over SPI
@@ -1280,6 +1302,7 @@ static void spi_frame_sender_task(void *pvParameters)
         {
             ESP_LOGD(TAG, "No valid frame available");
         }
+        } while (false);
 
         // Close the measurement window once a second
         uint32_t perf_now = esp_timer_get_time() / 1000;
@@ -1297,8 +1320,70 @@ static void spi_frame_sender_task(void *pvParameters)
             perf_detect_start = detect_now;
         }
 
-        // Remove artificial delay - run as fast as possible
-        vTaskDelay(pdMS_TO_TICKS(33));
+        // Short pause between passes. Was 33 ms, which on top of a ~40 ms
+        // encode capped the stream near 13 FPS. Duplicate frames are skipped
+        // above, so polling faster costs little. Kept above zero so lower-
+        // priority work on core 0 (idle task, audio, backend) still runs.
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+}
+
+static void spi_frame_sender_task(void *pvParameters)
+{
+    ESP_LOGI(TAG, "SPI frame sender task started on Core %d", xPortGetCoreID());
+
+    spi_frame_sender_loop(); // returns on stop request; encoder freed on return
+
+    ESP_LOGI(TAG, "SPI frame sender task stopped");
+    g_spi_sender_exited = true;
+    vTaskDelete(NULL);
+}
+
+// Asks the sender task to finish its current frame and exit, and waits for it.
+// Returns false if it had to be force-deleted.
+static bool stop_spi_sender_task()
+{
+    if (g_spi_sender_task_handle == nullptr)
+    {
+        return true;
+    }
+
+    g_spi_sender_stop_requested = true;
+
+    // One loop pass is an encode (~40 ms) plus the 33 ms pause, so 1 s is plenty
+    for (int i = 0; i < 100 && !g_spi_sender_exited; i++)
+    {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    const bool clean = g_spi_sender_exited;
+    if (!clean)
+    {
+        ESP_LOGE(TAG, "SPI sender did not stop within 1 s - force deleting it");
+        vTaskDelete(g_spi_sender_task_handle);
+    }
+
+    g_spi_sender_task_handle = nullptr;
+    return clean;
+}
+
+// Starts the sender task if it is not already running
+static void start_spi_sender_task()
+{
+    if (g_spi_sender_task_handle != nullptr)
+    {
+        return;
+    }
+
+    g_spi_sender_stop_requested = false;
+    g_spi_sender_exited = false;
+
+    // Core 0, priority 4 (below camera/recognition tasks)
+    if (xTaskCreatePinnedToCore(spi_frame_sender_task, "spi_sender", 8192, NULL, 4,
+                                &g_spi_sender_task_handle, 0) != pdPASS)
+    {
+        ESP_LOGE(TAG, "Failed to create SPI sender task");
+        g_spi_sender_task_handle = nullptr;
     }
 }
 
