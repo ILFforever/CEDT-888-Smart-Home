@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Arial, Helvetica, sans-serif">
+  <rect width="100%" height="100%" fill="#fff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f6fd1"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+  </defs>
+  <text x="800" y="50" text-anchor="middle" font-size="34" font-weight="bold" fill="#111">Deployment – Cloud Message Queue &amp; Cloud Server</text>
+
+  <!-- HOME / devices -->
+  <rect x="40" y="95" width="290" height="455" rx="18" fill="#fff7ec" stroke="#c0650a" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <text x="185" y="128" text-anchor="middle" font-size="20" font-weight="bold" fill="#c0650a">At home (ESP32 devices)</text>
+  <rect x="60" y="150" width="250" height="100" rx="12" fill="#fff" stroke="#c0650a" stroke-width="3"/>
+  <text x="185" y="190" text-anchor="middle" font-size="21" font-weight="bold" fill="#c0650a">Main LCD Hub</text>
+  <text x="185" y="220" text-anchor="middle" font-size="15" fill="#333">sensor data · ring · face</text>
+  <rect x="60" y="280" width="250" height="100" rx="12" fill="#fff" stroke="#7a3fc0" stroke-width="3"/>
+  <text x="185" y="320" text-anchor="middle" font-size="21" font-weight="bold" fill="#7a3fc0">Doorbell LCD</text>
+  <text x="185" y="350" text-anchor="middle" font-size="15" fill="#333">ring · commands</text>
+  <rect x="60" y="410" width="250" height="100" rx="12" fill="#fff" stroke="#1a7f3c" stroke-width="3"/>
+  <text x="185" y="450" text-anchor="middle" font-size="21" font-weight="bold" fill="#1a7f3c">Door Lock</text>
+  <text x="185" y="480" text-anchor="middle" font-size="15" fill="#333">commands</text>
+
+  <!-- device <-> broker -->
+  <g stroke="#1f6fd1" stroke-width="3" fill="none" marker-start="url(#a)" marker-end="url(#a)">
+    <path d="M314,200 C370,200 370,300 416,310"/>
+    <path d="M314,330 L416,330"/>
+    <path d="M314,460 C370,460 370,360 416,350"/>
+  </g>
+  <rect x="318" y="520" width="110" height="26" rx="6" fill="#fff" stroke="#1f6fd1" stroke-width="1.5"/>
+  <text x="373" y="538" text-anchor="middle" font-size="14" font-weight="bold" fill="#1f6fd1">MQTT · 1883</text>
+
+  <!-- HiveMQ broker -->
+  <rect x="420" y="215" width="340" height="230" rx="16" fill="#eef3fb" stroke="#1f6fd1" stroke-width="3"/>
+  <rect x="440" y="200" width="150" height="30" rx="15" fill="#1f6fd1"/>
+  <text x="515" y="221" text-anchor="middle" font-size="15" font-weight="bold" fill="#fff">PUBLIC CLOUD</text>
+  <text x="590" y="268" text-anchor="middle" font-size="23" font-weight="bold" fill="#1f6fd1">MQTT Broker</text>
+  <text x="590" y="296" text-anchor="middle" font-size="20" font-weight="bold" fill="#1f6fd1">HiveMQ</text>
+  <text x="590" y="330" text-anchor="middle" font-size="16" font-family="Consolas, monospace" fill="#111">broker.hivemq.com:1883</text>
+  <text x="590" y="365" text-anchor="middle" font-size="15" fill="#333">hosted &amp; run by HiveMQ</text>
+  <text x="590" y="388" text-anchor="middle" font-size="15" fill="#333">routes the 4 smarthome/… topics</text>
+  <text x="590" y="420" text-anchor="middle" font-size="14" fill="#777">nothing to install – clients just connect</text>
+
+  <!-- Oracle VM -->
+  <rect x="860" y="95" width="700" height="365" rx="18" fill="#f3f3f3" stroke="#444" stroke-width="2.5" stroke-dasharray="8 6"/>
+  <text x="880" y="128" font-size="20" font-weight="bold" fill="#222">Oracle Cloud VM (Ubuntu) · arduino-888.duckdns.org</text>
+  <text x="880" y="152" font-size="15" fill="#555">all 3 run as containers with Docker Compose</text>
+
+  <!-- broker <-> backend -->
+  <line x1="764" y1="330" x2="886" y2="330" stroke="#1f6fd1" stroke-width="3" marker-start="url(#a)" marker-end="url(#a)"/>
+  <rect x="775" y="290" width="100" height="26" rx="6" fill="#fff" stroke="#1f6fd1" stroke-width="1.5"/>
+  <text x="825" y="308" text-anchor="middle" font-size="14" font-weight="bold" fill="#1f6fd1">sub + pub</text>
+
+  <rect x="890" y="175" width="300" height="260" rx="12" fill="#fff" stroke="#333" stroke-width="3"/>
+  <text x="1040" y="212" text-anchor="middle" font-size="22" font-weight="bold" fill="#222">Backend (Node.js)</text>
+  <text x="1040" y="245" text-anchor="middle" font-size="15" fill="#333">MQTT subscriber</text>
+  <text x="1040" y="265" text-anchor="middle" font-size="14" font-family="Consolas, monospace" fill="#1f6fd1">smarthome/sensors/+</text>
+  <text x="1040" y="295" text-anchor="middle" font-size="15" fill="#333">checks token → stores reading</text>
+  <text x="1040" y="317" text-anchor="middle" font-size="15" fill="#333">→ threshold alerts</text>
+  <text x="1040" y="350" text-anchor="middle" font-size="15" fill="#333">MQTT publisher</text>
+  <text x="1040" y="370" text-anchor="middle" font-size="14" fill="#1f6fd1">commands · face results</text>
+  <text x="1040" y="405" text-anchor="middle" font-size="14" fill="#777">+ REST API &amp; WebSocket</text>
+
+  <rect x="1230" y="175" width="300" height="115" rx="12" fill="#fff" stroke="#444" stroke-width="2.5"/>
+  <text x="1380" y="212" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Caddy</text>
+  <text x="1380" y="240" text-anchor="middle" font-size="15" fill="#333">web server, ports 80 / 443</text>
+  <text x="1380" y="262" text-anchor="middle" font-size="15" fill="#333">auto HTTPS for the dashboard</text>
+
+  <rect x="1230" y="320" width="300" height="115" rx="12" fill="#fff" stroke="#444" stroke-width="2.5"/>
+  <text x="1380" y="357" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">InfluxDB</text>
+  <text x="1380" y="385" text-anchor="middle" font-size="15" fill="#333">sensor history (time-series)</text>
+  <text x="1380" y="407" text-anchor="middle" font-size="15" fill="#333">kept 90 days</text>
+
+  <line x1="1194" y1="232" x2="1226" y2="232" stroke="#444" stroke-width="3" marker-start="url(#g)" marker-end="url(#g)"/>
+  <line x1="1190" y1="377" x2="1226" y2="377" stroke="#444" stroke-width="3" marker-end="url(#g)"/>
+
+  <!-- Firebase -->
+  <line x1="1040" y1="435" x2="1040" y2="486" stroke="#444" stroke-width="3" marker-end="url(#g)"/>
+  <rect x="890" y="490" width="640" height="60" rx="12" fill="#fff" stroke="#e08a00" stroke-width="2.5"/>
+  <text x="1210" y="527" text-anchor="middle" font-size="18" fill="#222"><tspan font-weight="bold" fill="#b86e00">Firebase Firestore</tspan> (Google Cloud) – devices, readings, alerts, commands</text>
+
+  <!-- HOW WE DEPLOY -->
+  <rect x="40" y="590" width="1520" height="290" rx="18" fill="#ffffff" stroke="#999" stroke-width="2"/>
+  <text x="65" y="628" font-size="22" font-weight="bold" fill="#111">How we deploy</text>
+
+  <text x="65" y="668" font-size="17" font-weight="bold" fill="#1f6fd1">Message queue:</text>
+  <text x="205" y="668" font-size="17" fill="#333">no server to set up. Every ESP32 and the backend just connect to broker.hivemq.com:1883 (set in code).</text>
+
+  <text x="65" y="710" font-size="17" font-weight="bold" fill="#222">Server (auto-deploy on every push):</text>
+
+  <g font-size="16" text-anchor="middle">
+    <rect x="65" y="732" width="250" height="110" rx="12" fill="#fff" stroke="#333" stroke-width="2.5"/>
+    <text x="190" y="770" font-weight="bold" font-size="18" fill="#222">① git push</text>
+    <text x="190" y="798" fill="#333">to the Backend</text>
+    <text x="190" y="820" fill="#333">branch on GitHub</text>
+
+    <rect x="365" y="732" width="250" height="110" rx="12" fill="#fff" stroke="#333" stroke-width="2.5"/>
+    <text x="490" y="770" font-weight="bold" font-size="18" fill="#222">② GitHub Actions</text>
+    <text x="490" y="798" fill="#333">workflow starts</text>
+    <text x="490" y="820" fill="#333">automatically</text>
+
+    <rect x="665" y="732" width="250" height="110" rx="12" fill="#fff" stroke="#333" stroke-width="2.5"/>
+    <text x="790" y="770" font-weight="bold" font-size="18" fill="#222">③ SSH into VM</text>
+    <text x="790" y="798" fill="#333">Oracle Cloud</text>
+    <text x="790" y="820" fill="#333">(key in GitHub secrets)</text>
+
+    <rect x="965" y="732" width="270" height="110" rx="12" fill="#fff" stroke="#333" stroke-width="2.5"/>
+    <text x="1100" y="770" font-weight="bold" font-size="18" fill="#222">④ Rebuild &amp; restart</text>
+    <text x="1100" y="798" fill="#333">git pull, then</text>
+    <text x="1100" y="820" font-family="Consolas, monospace" font-size="15" fill="#1f6fd1">docker compose up -d --build</text>
+
+    <rect x="1285" y="732" width="250" height="110" rx="12" fill="#fff" stroke="#1a7f3c" stroke-width="2.5"/>
+    <text x="1410" y="770" font-weight="bold" font-size="18" fill="#1a7f3c">⑤ Health check</text>
+    <text x="1410" y="798" fill="#333">calls /info over HTTPS</text>
+    <text x="1410" y="820" fill="#333">fails the run if down</text>
+  </g>
+  <g stroke="#444" stroke-width="3" marker-end="url(#g)">
+    <line x1="315" y1="787" x2="361" y2="787"/>
+    <line x1="615" y1="787" x2="661" y2="787"/>
+    <line x1="915" y1="787" x2="961" y2="787"/>
+    <line x1="1235" y1="787" x2="1281" y2="787"/>
+  </g>
+</svg>

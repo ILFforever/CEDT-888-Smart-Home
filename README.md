@@ -41,88 +41,29 @@ You can access the system using the test credentials:
 | user@gmail.com | 12345678 | User |
 ## 🏗️ System Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                           SMART HOME ECOSYSTEM                                  │
-└─────────────────────────────────────────────────────────────────────────────────┘
+![Architecture overview: the main hub, doorbell and door lock connect over Wi-Fi to the backend, MQTT broker and web app](docs/images/system-architecture.png)
 
-┌──────────────────────┐   ┌─────────────────────┐   ┌──────────────────────────┐
-│  DOORBELL SYSTEM     │   │  MAIN HUB SYSTEM    │   │  DOOR LOCK               │
-│                      │   │                     │   │                          │
-│  ┌────────────────┐  │   │  ┌──────────────┐   │   │  ┌────────────────────┐  │
-│  │ ESP32-S3 Cam   │  │   │  │  Mesh Sensors│   │   │  │  ESP32 + Servo     │  │
-│  │ - Face Recog   │  │   │  │  (Painless   │   │   │  │  - Door Control    │  │
-│  │ - ESP-WHO AI   │  │   │  │   Mesh Net)  │   │   │  │  - Status LED      │  │
-│  └───────┬────────┘  │   │  │              │   │   │  └──────────┬─────────┘  │
-│          │ SPI       │   │  │ • Room Temp  │   │   │             │            │
-│          ▼           │   │  │ • Humidity   │   │   │             │            │
-│  ┌────────────────┐  │   │  │ • Light/Gas  │   │   │             │            │
-│  │ Doorbell LCD   │  │   │  └──────┬───────┘   │   │             │            │
-│  │ - Display      │  │   │         │ Mesh      │   │             │            │
-│  │ - NFC Scanner  │  │   │         ▼           │   │             │            │
-│  │ - Audio        │  │   │  ┌──────────────┐   │   │             │            │
-│  └───────┬────────┘  │   │  │ Main Mesh    │   │   │             │            │
-│          │           │   │  │ Hub          │   │   │             │            │
-│          │           │   │  │ - PMS5003    │   │   │             │            │
-│          │           │   │  │ - DHT11      │   │   │             │            │
-│          │           │   │  └──────┬───────┘   │   │             │            │
-│          │           │   │         │ UART      │   │             │            │
-│          │           │   │         ▼           │   │             │            │
-│          │           │   │  ┌──────────────┐   │   │             │            │
-│          │           │   │  │  Main LCD    │   │   │             │            │
-│          │           │   │  │  - Display   │   │   │             │            │
-│          │           │   │  │  - Gateway   │   │   │             │            │
-│          │           │   │  └──────┬───────┘   │   │             │            │
-└──────────┼───────────┘   └─────────┼───────────┘   └─────────────┼────────────┘
-           │ WiFi                    │ WiFi                        │ WiFi
-           │                         │                             │
-           └─────────────────────────┼─────────────────────────────┘
-                                     │
-╔═════════════════════════════════════════════════════════════════════════════════╗
-║                              CLOUD BACKEND                                      ║
-╚═════════════════════════════════════════════════════════════════════════════════╝
-                                     │
-                          ┌──────────▼──────────┐
-                          │  Firebase Firestore │
-                          │  InfluxDB           │
-                          │  Express.js API     │
-                          │                     │
-                          │  • Device Control   │
-                          │  • Face Enrollment  │
-                          │  • Sensor Data      │
-                          │  • Door Lock Ctrl   │
-                          └──────────┬──────────┘
-                                     │ HTTPS
-╔═════════════════════════════════════════════════════════════════════════════════╗
-║                           WEB DASHBOARD                                         ║
-╚═════════════════════════════════════════════════════════════════════════════════╝
-                                     │
-                          ┌──────────▼──────────┐
-                          │   Next.js Frontend  │
-                          │                     │
-                          │  • Real-time View   │
-                          │  • Device Control   │
-                          │  • User Admin       │
-                          │  • AI Assistant     │
-                          └──────────┬──────────┘
-                                     │ HTTPS (server-side only)
-                          ┌──────────▼──────────┐
-                          │  LLM Gateway        │
-                          │                     │
-                          │  • qwen3.5 Chat     │
-                          │  • Photo Analysis   │
-                          └─────────────────────┘
+The backend also stores sensor history in InfluxDB, and the web app's [AI assistant](#-ai-home-assistant) calls a language model from the server.
 
-═══════════════════════════════════════════════════════════════════════════════════
-DATA FLOWS:
-═══════════════════════════════════════════════════════════════════════════════════
+### Data flows
 
-1. Room Sensors → [Mesh] → Main Mesh Hub → [UART] → Main LCD → [WiFi/MQTT, HTTP fallback] → Backend
-2. Camera → [SPI] → Doorbell LCD (w/ NFC) → [WiFi] → Backend
-3. Door Lock → [WiFi] → Backend
-4. Backend → [HTTPS] → Web Dashboard
-5. Dashboard chat → [Next.js server route] → Backend lookups + LLM Gateway → Answer
-```
+1. **Room sensors**: Mesh → main mesh hub → UART → main LCD → MQTT (HTTP fallback) → backend
+2. **Doorbell**: Camera → SPI and UART → doorbell LCD (with NFC) → Wi-Fi → backend
+3. **Door lock**: Wi-Fi → backend
+4. **Dashboard**: Backend → HTTPS and WebSocket → web app
+5. **AI assistant**: Dashboard chat → Next.js server → backend lookups and language model → answer
+
+### Face recognition
+
+Recognition runs on the doorbell camera itself. The backend logs the result and passes the name to the indoor hub.
+
+![Face recognition pipeline: the camera detects and recognizes a face on the device, then the result goes through the doorbell LCD, backend and MQTT to the main LCD](docs/images/face-recognition-pipeline.svg)
+
+### Deployment
+
+The backend, Caddy and InfluxDB run in Docker containers on an Oracle Cloud VM. Every push to the `Backend` branch deploys automatically and ends with a health check.
+
+![Deployment diagram: ESP32 devices connect through the HiveMQ broker to an Oracle Cloud VM, which GitHub Actions updates on each push](docs/images/deployment.svg)
 
 ## ✨ Key Features
 
@@ -232,7 +173,7 @@ The code is in the `Frontend` branch, under `src/lib/assistant/`, `src/app/api/c
 | Main LCD | ESP32 + RA8875 | Display and WiFi gateway |
 | LCD Amplifier | ESP32s3 + MAX98357A | Audio output |
 | Capacitive buttons | mpr121 | Touch Button Navigation |
-| Microphone | INMP441 | 2 way audio communication with frontend |
+| Microphone | INMP441 | Fitted, not used by the current firmware |
 | Knob | Rotary encoder | controlling UI |
 | Power Supply | 20V -> 5v regulated | System power |
 
