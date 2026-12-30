@@ -5,7 +5,7 @@
 [![Backend](https://img.shields.io/badge/Backend-Node.js%20%7C%20Firebase-green.svg)](https://nodejs.org/)
 [![Frontend](https://img.shields.io/badge/Frontend-Next.js%20%7C%20React-lightgrey.svg)](https://nextjs.org/)
 
-A comprehensive IoT smart home ecosystem built with ESP32 microcontrollers, featuring Edge AI facial recognition, NFC scanning, mesh networking, environmental monitoring, and real-time cloud integration. Developed for Chulalongkorn University's 2110356 Embedded Systems course.
+A comprehensive IoT smart home ecosystem built with ESP32 microcontrollers, featuring Edge AI facial recognition, NFC scanning, mesh networking, environmental monitoring, real-time cloud integration, and an AI home assistant. Developed for Chulalongkorn University's 2110356 Embedded Systems course.
 
 ## 📋 Table of Contents
 
@@ -13,6 +13,7 @@ A comprehensive IoT smart home ecosystem built with ESP32 microcontrollers, feat
 - [Test Credentials](#-test-credentials)
 - [System Architecture](#-system-architecture)
 - [Key Features](#-key-features)
+- [AI Home Assistant](#-ai-home-assistant)
 - [Hardware Components](#-hardware-components)
 - [Software Stack](#-software-stack)
 - [Branch Structure](#-branch-structure)
@@ -24,6 +25,7 @@ The ESP32 Embedded Smart Home System is a production-grade IoT solution that dem
 
 - **Mesh Networking**: Self-healing Painless Mesh network for distributed sensors
 - **AI-Powered Security**: Real-time on device facial recognition for access control
+- **AI Home Assistant**: Dashboard chat that answers from live home data and describes doorbell photos
 - **Environmental Monitoring**: Multi-sensor arrays for air quality, temperature, and humidity
 - **Cloud Integration**: Firebase backend with real-time data synchronization
 - **Modern Web Dashboard**: Next.js frontend for monitoring and control
@@ -82,6 +84,7 @@ You can access the system using the test credentials:
                                      │
                           ┌──────────▼──────────┐
                           │  Firebase Firestore │
+                          │  InfluxDB           │
                           │  Express.js API     │
                           │                     │
                           │  • Device Control   │
@@ -100,16 +103,25 @@ You can access the system using the test credentials:
                           │  • Real-time View   │
                           │  • Device Control   │
                           │  • User Admin       │
+                          │  • AI Assistant     │
+                          └──────────┬──────────┘
+                                     │ HTTPS (server-side only)
+                          ┌──────────▼──────────┐
+                          │  LLM Gateway        │
+                          │                     │
+                          │  • qwen3.5 Chat     │
+                          │  • Photo Analysis   │
                           └─────────────────────┘
 
 ═══════════════════════════════════════════════════════════════════════════════════
 DATA FLOWS:
 ═══════════════════════════════════════════════════════════════════════════════════
 
-1. Room Sensors → [Mesh] → Main Mesh Hub → [UART] → Main LCD → [WiFi/HTTP] → Backend
+1. Room Sensors → [Mesh] → Main Mesh Hub → [UART] → Main LCD → [WiFi/MQTT, HTTP fallback] → Backend
 2. Camera → [SPI] → Doorbell LCD (w/ NFC) → [WiFi] → Backend
 3. Door Lock → [WiFi] → Backend
 4. Backend → [HTTPS] → Web Dashboard
+5. Dashboard chat → [Next.js server route] → Backend lookups + LLM Gateway → Answer
 ```
 
 ## ✨ Key Features
@@ -145,14 +157,35 @@ DATA FLOWS:
 - **Firebase Backend**: Firestore database with real-time synchronization
 - **RESTful API**: Express.js server with comprehensive endpoints
 - **Next.js Dashboard**: Modern, responsive web interface
-- **MQTT Events**: Doorbell ring, face-detection and hub-command notifications via a public HiveMQ broker (sensor readings are sent to the backend over HTTP)
-- **WebSocket Updates**: Real-time data streaming to frontend
+- **MQTT Messaging**: Sensor readings, doorbell rings, face detections and device commands via a public HiveMQ broker (sensor readings fall back to HTTP if MQTT is down)
+- **WebSocket Streaming**: Live doorbell video and audio in the dashboard
+- **Voice Broadcast**: Record a message in the dashboard and play it on the hub speaker
 
 ### 📊 Data Analytics
-- **Sensor Data Logging**: Historical data storage in Firestore
+- **Sensor Data Logging**: Sensor history in InfluxDB, with Firestore as fallback
 - **Threshold Alerts**: Automated notifications for anomalies
 - **Device Status Monitoring**: Live health checks for all components
 - **Usage Analytics**: Track system performance and patterns
+
+## 🤖 AI Home Assistant
+
+Every signed-in dashboard page has a chat where residents ask about their home in Thai or English. For example: "Are the doors locked?", "Has the kitchen been getting warmer?" or "Was that a delivery?"
+
+### What it does
+- **Checks the whole home**: Before each answer it reads device status, room conditions, air quality, door locks, unread alerts and recent visitors.
+- **Looks up details**: It can summarize up to 7 days of sensor history, review device activity and list known faces.
+- **Describes doorbell photos**: A cloud vision model reports what is visible, such as a parcel or a delivery uniform. It does not identify people. Names come only from the face recognition on the doorbell camera.
+- **Offers actions as buttons**: It can suggest locking or unlocking doors, marking alerts as read, stopping music or changing the volume. Nothing happens until the resident presses the button.
+
+### How it works
+1. The browser sends the question to a Next.js server route, so the model's API key never reaches the browser.
+2. The server reads live data from the backend with the resident's own login, so the assistant sees only what that account can see.
+3. The model (`qwen3.5`, through an OpenAI-compatible gateway) calls read-only lookup tools when it needs more detail.
+4. The answer streams back to the chat, with action buttons where they help.
+
+The assistant runs when a resident asks a question. Automatic alerts come from the backend's threshold rules, not from the AI model.
+
+The code is in the `Frontend` branch, under `src/lib/assistant/`, `src/app/api/chat/` and `src/components/chat/`. That branch's README covers setup.
 
 ## 🔧 Hardware Components
 
@@ -196,25 +229,26 @@ DATA FLOWS:
 
 ### Backend Services
 - **Runtime**: Node.js with Express.js
-- **Database**: Firebase Firestore
+- **Database**: Firebase Firestore, InfluxDB (sensor history)
 - **Authentication**: JWT tokens
 - **Cloud Functions**: Firebase Cloud Functions
-- **Hosting**: Fly.io deployment
+- **Hosting**: Oracle Cloud VM (Docker Compose, Caddy), deployed from GitHub Actions
 
 ### Frontend Application
 - **Framework**: Next.js 16
 - **UI Library**: React with TypeScript
 - **Styling**: Modern responsive CSS
-- **Real-time**: WebSocket integration
+- **Real-time**: WebSocket doorbell stream, 5-second polling for device data
+- **AI Assistant**: `qwen3.5` through an OpenAI-compatible LLM gateway, with tool calling
 - **Deployment**: Vercel
 
 ### Communication Protocols
 - **UART**: 115200 baud for inter-device serial communication
 - **SPI**: Camera to LCD data transfer
 - **WiFi**: 802.11 b/g/n for cloud connectivity
-- **MQTT**: Event and command notifications (HiveMQ public broker; topics `smarthome/doorbell/ring`, `smarthome/face/detection`, `smarthome/device/{id}/command`)
+- **MQTT**: Sensor readings, events and command notifications (HiveMQ public broker; topics `smarthome/doorbell/ring`, `smarthome/face/detection`, `smarthome/device/{id}/command`)
 - **Painless Mesh**: Self-organizing mesh network
-- **HTTP**: Sensor data upload and API communication (gateway → backend `/api/v1/devices/sensor-data`)
+- **HTTP**: API communication and fallback sensor upload (gateway → backend `/api/v1/devices/sensor-data`)
 
 ## 📁 Branch Structure
 
@@ -231,7 +265,7 @@ DATA FLOWS:
 |--------|-------------|------------|--------|
 | **3D-Models** | 3D printable enclosures, Fritzing diagrams | SketchUp, Cura | ✅ Complete |
 | **Backend** | Cloud API server, Firebase integration | Node.js, Express | ✅ Complete |
-| **Frontend** | Web dashboard for monitoring and control | Next.js, React | ✅ Complete |
+| **Frontend** | Web dashboard for monitoring and control, AI home assistant | Next.js, React | ✅ Complete |
 | **Main_mesh** | Central mesh hub with environmental sensors | PlatformIO | ✅ Complete |
 | **Main_lcd** | Main display and WiFi gateway | PlatformIO | 🔧 Working-State |
 | **Main_amp** | Audio amplifier for main hub | PlatformIO | ✅ Complete |
@@ -270,7 +304,7 @@ MIT License - See LICENSE file for details
 
 ## 🔗 Resources
 
-- **Backend API**: https://embedded-smarthome.fly.dev
+- **Backend API**: https://arduino-888.duckdns.org
 - **Documentation**: Available in each branch
 - **ESP-IDF**: https://docs.espressif.com/projects/esp-idf/
 - **PlatformIO**: https://platformio.org/
